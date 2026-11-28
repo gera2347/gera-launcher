@@ -25,12 +25,12 @@
     {#if updater.phase === "installing"}
       <div class="state">
         <span class="mark"><Icon name="update" size={26} /></span>
-        <strong>Перезапускаем GERA…</strong>
+        <strong>Перезапускаем You Launcher…</strong>
         <p>Лаунчер заменит свой файл и откроется снова. Это займёт пару секунд.</p>
       </div>
     {:else if updater.phase === "downloading"}
       <div class="state">
-        <strong>Скачиваем GERA {info.version}</strong>
+        <strong>Скачиваем You Launcher {info.version}</strong>
         <div
           class="bar"
           role="progressbar"
@@ -58,7 +58,7 @@
         <p class="hint">Описание изменений не указано.</p>
       {/if}
       <p class="hint">
-        GERA скачает новый файл ({megabytes(info.size)}), проверит его контрольную сумму и
+        You Launcher скачает новый файл ({megabytes(info.size)}), проверит его контрольную сумму и
         перезапустится. Данные, сборки и серверы останутся на месте.
       </p>
     {/if}

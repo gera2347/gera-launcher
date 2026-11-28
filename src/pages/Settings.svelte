@@ -9,17 +9,18 @@
   import Icon from "../lib/components/Icon.svelte";
   import Dialog from "../lib/components/Dialog.svelte";
   import Switch from "../lib/components/Switch.svelte";
+  import BrandMark from "../lib/components/BrandMark.svelte";
 
   const boot = $derived(ui.boot);
   const settings = $derived(boot?.settings);
   const profile = $derived(boot?.activeProfile ?? null);
   const versions = $derived(boot?.horizon.versions ?? []);
-  // Only GERA's own clients are writable; versions found on disk belong to
+  // Only the launcher's own clients are writable; versions found on disk belong to
   // another launcher and stay read-only.
   const importTargets = $derived(versions.filter((version) => version.source === "gera"));
 
   const accents = [
-    { name: "Фиолетовый", value: "#6750A4" },
+    { name: "Фиолетовый", value: "#4C3385" },
     { name: "Синий", value: "#0B57D0" },
     { name: "Бирюзовый", value: "#006A6A" },
     { name: "Зелёный", value: "#386A20" },
@@ -256,7 +257,7 @@
 
   async function copyReport() {
     const lines: string[] = [];
-    lines.push(`GERA Launcher ${ui.boot?.version ?? "?"}`);
+    lines.push(`You Launcher ${ui.boot?.version ?? "?"}`);
     lines.push(`Платформа: ${navigator.userAgent}`);
     if (diag) {
       lines.push(`Состояние: ${diag.ok ? "всё в порядке" : "есть проблемы"}`);
@@ -305,7 +306,7 @@
   }
 
   function sourceLabel(source: string): string {
-    if (source === "gera") return "GERA";
+    if (source === "gera") return "You Launcher";
     if (source === "legacy") return "на диске";
     return "своя папка";
   }
@@ -321,7 +322,7 @@
   }
 </script>
 
-<svelte:head><title>Настройки · GERA Launcher</title></svelte:head>
+<svelte:head><title>Настройки · You Launcher</title></svelte:head>
 
 <div class="page-stack settings">
   <section class="card">
@@ -392,7 +393,7 @@
       <span class="head-icon secondary"><Icon name="tune" size={22} /></span>
       <div>
         <h2>Цвета</h2>
-        <p>Выберите готовую палитру или задайте свой цвет. Выбор сохраняется в настройках GERA.</p>
+        <p>Выберите готовую палитру или задайте свой цвет. Выбор сохраняется в настройках You Launcher.</p>
       </div>
     </div>
 
@@ -425,12 +426,12 @@
           class="color-input"
           type="color"
           aria-label="Свой акцентный цвет"
-          value={settings?.accent ?? "#6750A4"}
+          value={settings?.accent ?? "#4C3385"}
           oninput={previewAccent}
           onchange={(event) => setAccent((event.currentTarget as HTMLInputElement).value)}
           onblur={restoreAccent}
         />
-        <span class="mono">{settings?.accent ?? "#6750A4"}</span>
+        <span class="mono">{settings?.accent ?? "#4C3385"}</span>
       </div>
     </div>
   </section>
@@ -440,7 +441,7 @@
       <span class="head-icon tertiary"><Icon name="memory" size={22} /></span>
       <div>
         <h2>Производительность интерфейса</h2>
-        <p>Влияет только на GERA. Игра запускается одинаково в обоих режимах.</p>
+        <p>Влияет только на You Launcher. Игра запускается одинаково в обоих режимах.</p>
       </div>
     </div>
 
@@ -517,7 +518,7 @@
       <div class="setting-copy">
         <strong>Закрывать лаунчер при запуске игры</strong>
         <span>
-          Окно GERA скроется сразу после старта игры и закроется через секунду. Игра продолжит
+          Окно You Launcher скроется сразу после старта игры и закроется через секунду. Игра продолжит
           работать, а лаунчер не будет отнимать процессор у загрузки ресурсов.
         </span>
       </div>
@@ -541,7 +542,7 @@
         <Button variant="tonal" onclick={saveDirs}>Сохранить</Button>
       </div>
       <span class="hint">
-        Нужна только для подготовки ресурсов. GERA не скачивает файлы игры и не обходит проверку
+        Нужна только для подготовки ресурсов. You Launcher не скачивает файлы игры и не обходит проверку
         владения.
       </span>
     </div>
@@ -589,7 +590,7 @@
       <span class="head-icon secondary"><Icon name="folder" size={22} /></span>
       <div>
         <h2>Хранилище</h2>
-        <p>Папки GERA и перенос готовых ресурсов между компьютерами.</p>
+        <p>Папки You Launcher и перенос готовых ресурсов между компьютерами.</p>
       </div>
     </div>
 
@@ -610,8 +611,8 @@
       </div>
     </div>
     <p class="hint" style="margin:10px 0 0">
-      Настройки, сборки, клиенты и логи GERA хранятся отдельно от игровых папок. Миры Horizon лежат в
-      игровой папке сборки, и GERA их не переносит.
+      Настройки, сборки, клиенты и логи You Launcher хранятся отдельно от игровых папок. Миры Horizon лежат в
+      игровой папке сборки, и You Launcher их не переносит.
     </p>
 
     <hr class="divider" style="margin:20px 0" />
@@ -627,7 +628,7 @@
           spellcheck="false"
         />
         {#if !importTargets.length}
-          <span class="hint">Сначала установите клиент — импортировать можно только в сборки GERA.</span>
+          <span class="hint">Сначала установите клиент — импортировать можно только в сборки You Launcher.</span>
         {:else}
           <select class="select compact" bind:value={importTarget}>
             {#each importTargets as version (version.dir)}
@@ -718,7 +719,7 @@
       {:else}
         <div class="empty">
           <strong>Клиент не найден</strong>
-          <span>Нажмите «Установить сборку» — GERA загрузит официальный клиент Horizon.</span>
+          <span>Нажмите «Установить сборку» — You Launcher загрузит официальный клиент Horizon.</span>
         </div>
       {/each}
     </div>
@@ -739,16 +740,16 @@
       <span class="head-icon primary"><Icon name="info" size={22} /></span>
       <div>
         <h2>О программе</h2>
-        <p>GERA Launcher {boot?.version ?? "0.9.0"} · {boot?.appInfo.target ?? "linux-x86_64"}</p>
+        <p>You Launcher {boot?.version ?? "0.9.0"} · {boot?.appInfo.target ?? "linux-x86_64"}</p>
       </div>
     </div>
 
     <div class="about-head">
-      <span class="mark">G</span>
+      <span class="mark"><BrandMark size={52} radius={18} /></span>
       <div class="about-copy">
-        <strong>GERA Launcher</strong>
+        <strong>You Launcher</strong>
         <span class="muted small">
-          Самостоятельный лаунчер для Minecraft Rust Client Horizon. GERA сам управляет клиентом,
+          Самостоятельный лаунчер для Minecraft Rust Client Horizon. You Launcher управляет клиентом,
           сборками, игровыми папками и модами. Официальный Horizon Launcher не требуется.
         </span>
       </div>
@@ -784,7 +785,7 @@
         <span class="grow">
           <strong>Лицензии</strong>
           <span>
-            GERA распространяется по MIT License, Horizon — по LGPL-3.0. Minecraft — торговая
+            You Launcher распространяется по MIT License, Horizon — по LGPL-3.0. Minecraft — торговая
             марка Mojang Studios и Microsoft.
           </span>
         </span>
@@ -808,7 +809,7 @@
     </div>
 
     <p class="hint" style="margin-top:10px">
-      GERA не связан с Mojang Studios и Microsoft и не обходит проверку владения игрой. Для запуска
+      You Launcher не связан с Mojang Studios и Microsoft и не обходит проверку владения игрой. Для запуска
       нужна легальная копия Minecraft Java Edition.
     </p>
 
@@ -889,7 +890,7 @@
         <Icon name="info" size={18} />
         <span class="grow">
           <strong>Условия использования</strong>
-          <span>Версия 1.0 · правила использования GERA Launcher</span>
+          <span>Версия 1.0 · правила использования You Launcher</span>
         </span>
         <Button
           size="sm"
@@ -904,7 +905,7 @@
         <Icon name="info" size={18} />
         <span class="grow">
           <strong>Политика конфиденциальности</strong>
-          <span>Какие данные GERA хранит на компьютере и куда обращается</span>
+          <span>Какие данные You Launcher хранит на компьютере и куда обращается</span>
         </span>
         <Button
           size="sm"
@@ -919,7 +920,7 @@
         <Icon name="info" size={18} />
         <span class="grow">
           <strong>Лицензия</strong>
-          <span>MIT License — исходный код GERA Launcher</span>
+          <span>MIT License — исходный код You Launcher</span>
         </span>
         <Button
           size="sm"
@@ -937,7 +938,7 @@
 <Dialog open={installOpen} title="Установить клиент Horizon" wide onclose={() => (installOpen = false)}>
   <p class="muted small">
     Официальные сборки из GitHub Releases. Файл проверяется по SHA-256 и распаковывается в папку
-    клиентов GERA.
+    клиентов You Launcher.
   </p>
 
   {#if releasesBusy}
@@ -1287,11 +1288,6 @@
     height: 52px;
     display: grid;
     place-items: center;
-    border-radius: 18px;
-    font-size: 23px;
-    font-weight: 900;
-    color: var(--on-primary-container);
-    background: var(--brand-gradient);
   }
   .about-copy {
     display: flex;

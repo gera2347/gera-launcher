@@ -114,14 +114,14 @@ jobs:
           if [ -f "$notes" ]; then
             cp "$notes" release-notes.md
           else
-            printf '# GERA Launcher %s\n\nСборка выпущена автоматически.\n' "$TAG" > release-notes.md
+            printf '# You Launcher %s\n\nСборка выпущена автоматически.\n' "$TAG" > release-notes.md
           fi
           cat release-notes.md
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
-          name: GERA Launcher ${{ env.TAG }}
+          name: You Launcher ${{ env.TAG }}
           body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |

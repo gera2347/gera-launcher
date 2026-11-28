@@ -2,6 +2,7 @@
   import { ui } from "../store.svelte";
   import { go, type PageId } from "../router.svelte";
   import Icon from "./Icon.svelte";
+  import BrandMark from "./BrandMark.svelte";
   import type { IconName } from "../icons";
 
   const items: Array<{ id: PageId; icon: IconName; label: string }> = [
@@ -18,7 +19,7 @@
 
 <nav class="rail" aria-label="Разделы">
   <div class="brand" aria-hidden="true">
-    <span class="mark">G</span>
+    <span class="mark"><BrandMark size={48} radius={17} /></span>
   </div>
 
   <div class="items">
@@ -71,12 +72,6 @@
     height: 48px;
     display: grid;
     place-items: center;
-    border-radius: 17px;
-    font-size: 22px;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    color: var(--on-primary-container);
-    background: var(--brand-gradient);
   }
   :global([data-ui="heavy"]) .mark {
     box-shadow: var(--elevation-1);

@@ -323,7 +323,7 @@ fn swap_and_restart(staged: &Path) -> Result<(), String> {
     // A running exe cannot be overwritten, but Windows allows renaming it.
     let _ = fs::remove_file(&backup);
     fs::rename(&current, &backup).map_err(|e| {
-        format!("Не удалось заменить файл лаунчера: {e}. Если GERA лежит в защищённой папке, перенесите exe в свою папку.")
+        format!("Не удалось заменить файл лаунчера: {e}. Если You Launcher лежит в защищённой папке, перенесите exe в свою папку.")
     })?;
     if let Err(error) = fs::copy(staged, &current) {
         let _ = fs::rename(&backup, &current);

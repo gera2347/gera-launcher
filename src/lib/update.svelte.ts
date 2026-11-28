@@ -41,7 +41,7 @@ export async function checkUpdates(manual = false) {
       updater.total = info.size;
       updater.dialog = true;
     } else if (manual) {
-      notify("Установлена последняя версия GERA.", "success");
+      notify("Установлена последняя версия You Launcher.", "success");
     }
   } catch (caught) {
     if (manual) notify(errorText(caught), "error");
@@ -60,7 +60,7 @@ export async function startUpdate() {
     await listenProgress();
     await api.updateDownload(updater.info.version);
     updater.phase = "installing";
-    // The backend replaces the exe and restarts GERA, so this call may never
+    // The backend replaces the exe and restarts You Launcher, so this call may never
     // return its result.
     await api.updateInstall();
   } catch (caught) {

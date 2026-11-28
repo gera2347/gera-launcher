@@ -185,7 +185,7 @@
 <div class="head">
   <div>
     <h1>Minecraft Java</h1>
-    <p>Официальная Java Edition от Mojang: скачивается и запускается прямо из GERA.</p>
+    <p>Официальная Java Edition от Mojang: скачивается и запускается прямо из You Launcher.</p>
   </div>
   <div class="head-actions">
     <Button icon="play" disabled={!nameOk || !!installing || !!starting} onclick={quickStart}>
@@ -313,7 +313,7 @@
 </section>
 
 <p class="hint legal">
-  Нужна лицензионная копия Minecraft Java Edition. GERA не связан с Mojang Studios и Microsoft.
+  Нужна лицензионная копия Minecraft Java Edition. You Launcher не связан с Mojang Studios и Microsoft.
   Ник без входа в аккаунт подходит для одиночной игры и серверов в offline-режиме.
 </p>
 

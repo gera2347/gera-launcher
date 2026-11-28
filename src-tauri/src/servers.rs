@@ -800,7 +800,7 @@ pub fn clean_color(value: &str) -> String {
     if crate::store::is_hex_color(text) {
         text.to_ascii_lowercase()
     } else {
-        "#6750a4".into()
+        "#4c3385".into()
     }
 }
 
@@ -902,7 +902,7 @@ mod tests {
             banner: Some(file),
             icon: None,
             fallback_text: "AN".into(),
-            fallback_color: "#6750a4".into(),
+            fallback_color: "#4c3385".into(),
             profile_id: None,
             pinned: true,
             position: 1,

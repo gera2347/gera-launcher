@@ -192,9 +192,9 @@ pub fn install(
         project(&projects, project_id).ok_or_else(|| "Мод не найден в реестре.".to_string())?;
     if project.kind != "mod" {
         return Err(if project.kind == "native-mod" {
-            "Это нативный мод (.hnmod). Для него нужна компиляция исходников Horizon, поэтому GERA пока не устанавливает такие моды.".into()
+            "Это нативный мод (.hnmod). Для него нужна компиляция исходников Horizon, поэтому You Launcher пока не устанавливает такие моды.".into()
         } else {
-            format!("Тип «{}» пока не устанавливается через GERA.", project.kind)
+            format!("Тип «{}» пока не устанавливается через You Launcher.", project.kind)
         });
     }
     let selected = match version {

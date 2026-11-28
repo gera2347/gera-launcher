@@ -58,6 +58,29 @@ pub fn horizon_default_game_dir() -> PathBuf {
     data_home().join("horizon")
 }
 
+/// Horizon's platform data folder, where an older client writes `logs/` and
+/// `crash-reports/` when `HORIZON_HOME` is not honoured. Mirrors the client:
+/// `%APPDATA%` on Windows, `~/Library/Application Support` on macOS, else
+/// `XDG_DATA_HOME` (or `~/.local/share`). Kept apart from `data_home()` so the
+/// default game folder of existing Windows profiles does not move.
+pub fn horizon_data_dir() -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+            return PathBuf::from(appdata);
+        }
+        return env::temp_dir();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        home_dir().join("Library/Application Support")
+    }
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    {
+        data_home()
+    }
+}
+
 impl Paths {
     pub fn new() -> Self {
         let data = data_home().join("gera-launcher");

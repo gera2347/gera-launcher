@@ -8,6 +8,7 @@
   import UpdateDialog from "./lib/components/UpdateDialog.svelte";
   import Guide from "./lib/components/Guide.svelte";
   import Button from "./lib/components/Button.svelte";
+  import BrandMark from "./lib/components/BrandMark.svelte";
   import { ui, init, notify, reload, openGuide, guideSeen } from "./lib/store.svelte";
   import { api, errorText } from "./lib/api";
   import { checkUpdates } from "./lib/update.svelte";
@@ -104,15 +105,15 @@
       <div class="drop-box">
         <span class="drop-icon">↓</span>
         <strong>Отпустите папку с ресурсами</strong>
-        <span>Папка <span class="mono">26.3</span> или zip с ней — GERA импортирует её в клиент.</span>
+        <span>Папка <span class="mono">26.3</span> или zip с ней — You Launcher импортирует её в клиент.</span>
       </div>
     </div>
   {/if}
 
   {#if ui.loading}
     <div class="boot">
-      <div class="boot-mark">G</div>
-      <p>GERA Launcher</p>
+      <div class="boot-mark"><BrandMark size={68} radius={24} /></div>
+      <p>You Launcher</p>
       <span>Проверяем Horizon…</span>
     </div>
   {:else if ui.error}
@@ -236,10 +237,6 @@
     border-radius: 24px;
     display: grid;
     place-items: center;
-    font-size: 30px;
-    font-weight: 900;
-    color: var(--on-primary-container);
-    background: var(--brand-gradient);
   }
   .boot p {
     margin: 0;
@@ -253,6 +250,8 @@
   .boot.error .boot-mark {
     background: var(--error-container);
     color: var(--on-error-container);
+    font-size: 30px;
+    font-weight: 900;
   }
   .boot.error h2 {
     margin: 6px 0 0;

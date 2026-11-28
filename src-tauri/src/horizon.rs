@@ -1,10 +1,12 @@
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use crate::paths;
@@ -221,7 +223,7 @@ pub fn running_games() -> Vec<RunningGame> {
         let mut iter = args.iter().skip(1);
         while let Some(arg) = iter.next() {
             match arg.as_str() {
-                "--game-dir" => game_dir = iter.next().cloned(),
+                "--game-dir" | "--gameDir" => game_dir = iter.next().cloned(),
                 "--name" => player = iter.next().cloned(),
                 _ => {}
             }
@@ -306,10 +308,16 @@ pub fn running_games() -> Vec<RunningGame> {
         let mut iter = args.iter().skip(1);
         while let Some(arg) = iter.next() {
             match arg.as_str() {
-                "--game-dir" => game_dir = iter.next().cloned(),
+                "--game-dir" | "--gameDir" => game_dir = iter.next().cloned(),
                 "--name" => player = iter.next().cloned(),
                 _ => {}
             }
+        }
+        // A legacy client takes the game folder from its working directory.
+        if game_dir.is_none() {
+            game_dir = fs::read_link(format!("/proc/{pid}/cwd"))
+                .ok()
+                .map(|path| path.to_string_lossy().into_owned());
         }
         games.push(RunningGame {
             pid,
@@ -353,6 +361,83 @@ pub fn launch_api(client: &Path) -> Option<LaunchApiInfo> {
     })
 }
 
+/// What a Horizon client accepts on its command line.
+///
+/// `--game-dir` and `--home` arrived with Launch API 0.1.0. Older releases
+/// (v0.2.97 and before) take the game folder from the working directory and
+/// write logs to `HORIZON_HOME` (else the platform data folder), so passing the
+/// newer flags makes them exit with "unknown option --game-dir".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LaunchOptions {
+    pub game_dir: bool,
+    pub home: bool,
+}
+
+impl LaunchOptions {
+    pub const LEGACY: Self = Self {
+        game_dir: false,
+        home: false,
+    };
+
+    pub fn from_names(names: &[String]) -> Self {
+        Self {
+            game_dir: names.iter().any(|name| name == "--game-dir" || name == "--gameDir"),
+            home: names.iter().any(|name| name == "--home"),
+        }
+    }
+}
+
+/// Asks the client once per binary what it supports. A legacy client refuses
+/// `--launch-api`, which is exactly how we recognise it; the answer is cached
+/// because probing starts a process.
+pub fn launch_options(client: &Path) -> LaunchOptions {
+    static CACHE: OnceLock<Mutex<HashMap<String, LaunchOptions>>> = OnceLock::new();
+    let key = client.to_string_lossy().into_owned();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(cache) = cache.lock() {
+        if let Some(options) = cache.get(&key) {
+            return *options;
+        }
+    }
+    let options = launch_api(client)
+        .map(|info| LaunchOptions::from_names(&info.options))
+        .unwrap_or(LaunchOptions::LEGACY);
+    if let Ok(mut cache) = cache.lock() {
+        cache.insert(key, options);
+    }
+    options
+}
+
+/// Arguments for `horizon-client`. Every value stays a separate argument, so
+/// spaces and Cyrillic in paths pass through untouched on Windows and Linux.
+pub fn launch_args(
+    resources: &Path,
+    game_dir: &Path,
+    player: &str,
+    server: Option<&str>,
+    options: LaunchOptions,
+) -> Vec<OsString> {
+    let mut args = vec![
+        OsString::from("--resources"),
+        resources.as_os_str().to_owned(),
+    ];
+    if options.game_dir {
+        args.push("--game-dir".into());
+        args.push(game_dir.as_os_str().to_owned());
+    }
+    if options.home {
+        args.push("--home".into());
+        args.push(game_dir.as_os_str().to_owned());
+    }
+    args.push("--name".into());
+    args.push(player.into());
+    if let Some(server) = server {
+        args.push("--server".into());
+        args.push(server.into());
+    }
+    args
+}
+
 fn run_with_timeout(command: &mut Command, timeout: Duration) -> Option<Vec<u8>> {
     let mut child = command
         .stdin(Stdio::null())
@@ -387,7 +472,13 @@ fn run_with_timeout(command: &mut Command, timeout: Duration) -> Option<Vec<u8>>
 /// Last lines of the game's own log (horizon writes logs/latest.log into --home).
 pub fn tail_log(game_dir: &Path, lines: usize) -> Option<String> {
     let path = game_dir.join("logs/latest.log");
-    let text = fs::read_to_string(&path).ok()?;
+    let text = fs::read_to_string(&path)
+        .or_else(|_| {
+            fs::read_to_string(
+                paths::horizon_data_dir().join("horizon/logs/latest.log"),
+            )
+        })
+        .ok()?;
     let mut collected: Vec<&str> = text.lines().rev().take(lines).collect();
     collected.reverse();
     Some(collected.join("\n"))
@@ -434,5 +525,127 @@ mod tests {
         assert_eq!(minecraft, "26.3");
         assert_eq!(path.unwrap(), resources);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn strings(args: &[OsString]) -> Vec<String> {
+        args.iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn launch_options_read_the_advertised_flags() {
+        assert_eq!(
+            LaunchOptions::from_names(&["--resources".into(), "--game-dir".into(), "--home".into()]),
+            LaunchOptions {
+                game_dir: true,
+                home: true
+            }
+        );
+        // `--gameDir` is the documented alias of `--game-dir`.
+        assert_eq!(
+            LaunchOptions::from_names(&["--gameDir".into()]),
+            LaunchOptions {
+                game_dir: true,
+                home: false
+            }
+        );
+        assert_eq!(
+            LaunchOptions::from_names(&["--resources".into(), "--name".into()]),
+            LaunchOptions::LEGACY
+        );
+    }
+
+    #[test]
+    fn legacy_args_leave_the_game_folder_to_the_working_directory() {
+        let resources = Path::new("/home/игрок/Мои файлы/resources");
+        let game_dir = Path::new("C:\\Users\\Игрок\\AppData\\Roaming\\.minecraft");
+        let args = strings(&launch_args(
+            resources,
+            game_dir,
+            "Стив",
+            Some("127.0.0.1:25565"),
+            LaunchOptions::LEGACY,
+        ));
+        assert_eq!(
+            args,
+            vec![
+                "--resources",
+                "/home/игрок/Мои файлы/resources",
+                "--name",
+                "Стив",
+                "--server",
+                "127.0.0.1:25565",
+            ]
+        );
+        assert!(!args.iter().any(|arg| arg == "--game-dir" || arg == "--gameDir"));
+        assert!(!args.iter().any(|arg| arg == "--home"));
+    }
+
+    #[test]
+    fn new_args_pass_paths_as_single_arguments() {
+        let resources = Path::new("/home/игрок/Мои файлы/resources");
+        let game_dir = Path::new("C:\\Users\\Игрок\\AppData\\Roaming\\.minecraft");
+        let args = strings(&launch_args(
+            resources,
+            game_dir,
+            "Стив",
+            None,
+            LaunchOptions {
+                game_dir: true,
+                home: true,
+            },
+        ));
+        assert_eq!(
+            args,
+            vec![
+                "--resources",
+                "/home/игрок/Мои файлы/resources",
+                "--game-dir",
+                "C:\\Users\\Игрок\\AppData\\Roaming\\.minecraft",
+                "--home",
+                "C:\\Users\\Игрок\\AppData\\Roaming\\.minecraft",
+                "--name",
+                "Стив",
+            ]
+        );
+    }
+
+    #[cfg(unix)]
+    fn fake_client(name: &str, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_version(name);
+        let client = dir.join("horizon-client");
+        fs::write(&client, body).unwrap();
+        fs::set_permissions(&client, fs::Permissions::from_mode(0o755)).unwrap();
+        client
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_client_without_launch_api_is_treated_as_legacy() {
+        let client = fake_client(
+            "legacy-probe",
+            "#!/bin/sh\necho 'Horizon: unknown option --launch-api' >&2\nexit 1\n",
+        );
+        assert_eq!(launch_options(&client), LaunchOptions::LEGACY);
+        let _ = fs::remove_dir_all(client.parent().unwrap());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_client_that_advertises_the_flags_gets_them() {
+        let client = fake_client(
+            "new-probe",
+            "#!/bin/sh\nprintf '%s' '{\"launch_api\":\"0.1.0\",\"options\":[{\"name\":\"--game-dir\"},{\"name\":\"--home\"}]}'\n",
+        );
+        assert_eq!(
+            launch_options(&client),
+            LaunchOptions {
+                game_dir: true,
+                home: true
+            }
+        );
+        let _ = fs::remove_dir_all(client.parent().unwrap());
     }
 }

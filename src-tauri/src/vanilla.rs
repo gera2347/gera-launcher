@@ -1078,7 +1078,7 @@ pub fn launch_blocking(app: Option<AppHandle>, id: String, player: String) -> Re
         ("${classpath}", &cp),
         ("${classpath_separator}", classpath_separator()),
         ("${library_directory}", &libraries_text),
-        ("${launcher_name}", "GERA"),
+        ("${launcher_name}", "You Launcher"),
         ("${launcher_version}", launcher_version),
         ("${clientid}", ""),
         ("${auth_xuid}", ""),

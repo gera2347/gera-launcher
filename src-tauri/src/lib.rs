@@ -137,7 +137,7 @@ pub fn run() {
         log.info(
             "start",
             &format!(
-                "GERA Launcher {} ({}, {})",
+                "You Launcher {} ({}, {})",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS,
                 std::env::consts::ARCH
@@ -219,5 +219,5 @@ pub fn run() {
             commands::horizon_check,
         ])
         .run(tauri::generate_context!())
-        .expect("GERA Launcher failed to start");
+        .expect("You Launcher failed to start");
 }

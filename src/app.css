@@ -1,10 +1,10 @@
 /* ============================================================
-   GERA Launcher — Material 3 Expressive design system
+   You Launcher — Material 3 Expressive design system
    Tokens first, components second. Pages only compose.
    ============================================================ */
 
 @font-face {
-  font-family: "Roboto GERA";
+  font-family: "Roboto You";
   font-style: normal;
   font-weight: 100 900;
   font-stretch: 100%;
@@ -13,7 +13,7 @@
   unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
 }
 @font-face {
-  font-family: "Roboto GERA";
+  font-family: "Roboto You";
   font-style: normal;
   font-weight: 100 900;
   font-stretch: 100%;
@@ -22,7 +22,7 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
-  font-family: "Roboto GERA";
+  font-family: "Roboto You";
   font-style: normal;
   font-weight: 100 900;
   font-stretch: 100%;
@@ -33,7 +33,7 @@
     U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Roboto GERA";
+  font-family: "Roboto You";
   font-style: normal;
   font-weight: 100 900;
   font-stretch: 100%;
@@ -88,7 +88,7 @@
   --outline-variant: #49454f;
   --inverse-surface: #e6e0e9;
   --inverse-on-surface: #322f35;
-  --inverse-primary: #6750a4;
+  --inverse-primary: #4c3385;
   --scrim: #000000;
 
   /* Shape */
@@ -115,7 +115,7 @@
   --space-16: 64px;
 
   /* Type scale (M3 expressive) */
-  --font: "Roboto GERA", "Noto Sans", "Segoe UI", system-ui, sans-serif;
+  --font: "Roboto You", "Noto Sans", "Segoe UI", system-ui, sans-serif;
   --type-display: clamp(34px, 4.4vw, 52px);
   --type-headline: clamp(26px, 2.6vw, 32px);
   --type-title: 22px;
@@ -174,7 +174,7 @@
 }
 
 [data-theme="light"] {
-  --primary: #6750a4;
+  --primary: #4c3385;
   --on-primary: #ffffff;
   --primary-container: #eaddff;
   --on-primary-container: #21005d;

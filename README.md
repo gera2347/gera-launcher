@@ -1,12 +1,12 @@
-# GERA Launcher
+# You Launcher
 
 Material You лаунчер для [Horizon](https://github.com/horizon-rust/horizon) —
 Minecraft: Java Edition 26.3 на Rust. Самостоятельный, неофициальный, бесплатный.
 
-GERA не зависит от официального Horizon Launcher. У Horizon берутся только клиент и
-каталог модов; установку, версии, ресурсы, запуск, сборки и моды GERA делает сама.
+You Launcher не зависит от официального Horizon Launcher. У Horizon берутся только клиент и
+каталог модов; установку, версии, ресурсы, запуск, сборки и моды делает You Launcher.
 
-![GERA Launcher](docs/screenshot.png)
+![You Launcher](docs/screenshot.png)
 
 **Скачать:** [последний релиз](https://github.com/gera2347/gera-launcher/releases/latest)
 
@@ -20,7 +20,7 @@ GERA не зависит от официального Horizon Launcher. У Hori
   Java берётся с вашего ПК, если она подходит; иначе скачивается Temurin JRE.
   Запуск офлайн-ником, без входа в Microsoft.
 - Установка официальных сборок `horizon-client` с GitHub: SHA-256, распаковка в свою папку.
-- Обнаружение клиентов GERA, версий на диске и своей папки.
+- Обнаружение клиентов You Launcher, версий на диске и своей папки.
 - Подготовка ресурсов через штатный `horizon-prepare` из вашей копии Minecraft.
 - Импорт готовой папки ресурсов с другого ПК — без повторной подготовки.
 - Прямой запуск `horizon-client` с игровой папкой, ником и скином сборки.
@@ -42,7 +42,7 @@ GERA не зависит от официального Horizon Launcher. У Hori
 ## Чего пока нет
 
 - Microsoft-вход: нужен Azure client ID и OAuth, которых у проекта нет. Сейчас — офлайн-ник.
-- Нативные моды с trait-API Horizon (`[api]`): GERA собирает только mixin-моды.
+- Нативные моды с trait-API Horizon (`[api]`): You Launcher собирает только mixin-моды.
   Остальные нативные моды собираются, но каждая сборка — отдельный клиент и время.
 
 ## Сборка
@@ -109,5 +109,5 @@ Mojang Synergies AB.
 
 ## Лицензия
 
-Код GERA Launcher распространяется по [MIT License](LICENSE). Клиент Horizon и
+Код You Launcher распространяется по [MIT License](LICENSE). Клиент Horizon и
 моды — собственность их авторов и распространяются по своим лицензиям.

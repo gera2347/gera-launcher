@@ -20,7 +20,7 @@ fn agent(timeout: Duration) -> ureq::Agent {
         .timeout_connect(Some(CONNECT_TIMEOUT))
         .timeout_recv_body(Some(timeout))
         .http_status_as_error(false)
-        .user_agent(concat!("GERA-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("You-Launcher/", env!("CARGO_PKG_VERSION")))
         .build();
     ureq::Agent::new_with_config(config)
 }

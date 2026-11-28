@@ -76,7 +76,7 @@ export function applyTheme(
   try {
     scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(accent)), isDark, 0);
   } catch {
-    scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex("#6750A4")), isDark, 0);
+    scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex("#4C3385")), isDark, 0);
   }
   const root = document.documentElement;
   for (const [name, pick] of roles) {
@@ -99,7 +99,7 @@ export function applyTheme(
       const storedGradients = localStorage.getItem("gera.gradients");
       if (stored) {
         applyTheme(
-          storedAccent || "#6750A4",
+          storedAccent || "#4C3385",
           stored as "system" | "light" | "dark",
           (storedUi as Mode) || "light",
           storedGradients !== "off",

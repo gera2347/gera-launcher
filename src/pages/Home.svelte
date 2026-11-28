@@ -181,7 +181,7 @@
   }
 </script>
 
-<svelte:head><title>Главная · GERA Launcher</title></svelte:head>
+<svelte:head><title>Главная · You Launcher</title></svelte:head>
 
 <div class="home">
   {#if error}
@@ -200,7 +200,7 @@
           ? profile.description
           : profile
             ? "Миры, моды и настройки этой сборки хранятся отдельно."
-            : "Создайте сборку — GERA заведёт для неё отдельную игровую папку."}
+            : "Создайте сборку — You Launcher заведёт для неё отдельную игровую папку."}
       </p>
 
       <div class="hero-chips">
@@ -273,7 +273,7 @@
         <strong>Нет ресурсов Minecraft</strong>
         <span>
           Перетащите папку <span class="mono">26.3</span> или её zip прямо в окно. Можно положить
-          архив в папку переноса и нажать «Играть» — GERA подхватит его сама.
+          архив в папку переноса и нажать «Играть» — You Launcher подхватит его автоматически.
         </span>
         {#if dropFolder}
           <span class="mono hint-path">{dropFolder}</span>

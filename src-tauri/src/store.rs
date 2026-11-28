@@ -58,7 +58,7 @@ impl Default for Settings {
             // The player's laptop has 3.7 GiB RAM: light is the safe default.
             ui_mode: "light".into(),
             theme: "system".into(),
-            accent: "#6750A4".into(),
+            accent: "#4C3385".into(),
             gradients: false,
             custom_horizon_dir: None,
             minecraft_dir: None,
@@ -135,7 +135,7 @@ fn default_port() -> u16 {
 }
 
 fn default_fallback_color() -> String {
-    "#6750A4".into()
+    "#4C3385".into()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -205,7 +205,7 @@ pub fn load_or_init(paths: &Paths) -> io::Result<Store> {
                 let _ = fs::rename(&file, &backup);
                 let mut store = Store::default();
                 store.recovered_from = Some(backup.to_string_lossy().into_owned());
-                eprintln!("GERA: state.json was unreadable ({err}); kept as {}", backup.display());
+                eprintln!("You Launcher: state.json was unreadable ({err}); kept as {}", backup.display());
                 init_detected_profile(&mut store);
                 save(paths, &store)?;
                 return Ok(store);

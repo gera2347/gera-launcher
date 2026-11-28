@@ -321,7 +321,7 @@
     removeBusy = true;
     try {
       installed = await api.modsRemove(selectedId, removing.file);
-      notify("Мод удалён, копия сохранена в резервной папке GERA.", "success");
+      notify("Мод удалён, копия сохранена в резервной папке You Launcher.", "success");
       removing = null;
     } catch (caught) {
       notify(errorText(caught), "error");
@@ -350,7 +350,7 @@
   }
 </script>
 
-<svelte:head><title>Моды · GERA Launcher</title></svelte:head>
+<svelte:head><title>Моды · You Launcher</title></svelte:head>
 
 <div class="page-stack">
   <div class="page-head">
@@ -359,7 +359,7 @@
       <p>
         {#if selected}
           Установка в сборку <strong>{selected.name}</strong> · {selected.playerName}. Русские описания —
-          перевод GERA.
+          перевод You Launcher.
         {:else}
           Нет сборок — установка станет доступна после её создания.
         {/if}
@@ -607,7 +607,7 @@
 
   <p class="hint-line">
     Установленные моды по умолчанию выключены — включите их в игре: <strong>Options → Mods</strong>.
-    Миры GERA не трогает. Полные тексты реестра остаются на английском.
+    Миры You Launcher не трогает. Полные тексты реестра остаются на английском.
   </p>
 
   {#if kind === "native-mod"}
@@ -615,7 +615,7 @@
       <Icon name="info" size={20} />
       <div>
         <strong>Нативные моды (.hnmod)</strong>
-        меняют исходники Horizon, поэтому GERA собирает под них отдельный клиент: скачивает нужный
+        меняют исходники Horizon, поэтому You Launcher собирает под них отдельный клиент: скачивает нужный
         коммит Horizon и horizon-mixins, применяет мод и компилирует игру. Сборка идёт на вашем
         компьютере. Первая сборка занимает десятки минут и 10–20 ГБ.
       </div>
@@ -642,7 +642,7 @@
       {#if kind === "native-mod" && !nativeMods.length}
         <strong>Нативные моды временно недоступны</strong>
         <span>
-          Это не проблема GERA: Horizon переводит каталог модов на новый формат, и нативные
+          Это не проблема You Launcher: Horizon переводит каталог модов на новый формат, и нативные
           моды ещё не перенесены. Ждём исправления на стороне Horizon. Спасибо за понимание :)
         </span>
       {:else}
@@ -837,7 +837,7 @@
         <div class="banner info">
           <Icon name="info" size={19} />
           <div>
-            Нативный мод меняет исходники самого Horizon: GERA соберёт под него отдельный клиент и
+            Нативный мод меняет исходники самого Horizon: You Launcher соберёт под него отдельный клиент и
             привяжет его к сборке. Нативный код выполняется с вашими правами.
           </div>
         </div>
@@ -853,7 +853,7 @@
 >
   <p>
     Файл <span class="mono">{removing?.file}</span> будет убран из папки
-    <span class="mono">horizon-mods</span>. Резервная копия останется в данных GERA, мир не
+    <span class="mono">horizon-mods</span>. Резервная копия останется в данных You Launcher, мир не
     затрагивается.
   </p>
   {#snippet actions()}
@@ -877,7 +877,7 @@
   {#if target && check}
     <div class="detail">
       <p class="muted small">
-        {target.project.name} {target.version.version} — мод перепишет исходники Horizon, и GERA
+        {target.project.name} {target.version.version} — мод перепишет исходники Horizon, и You Launcher
         соберёт отдельный клиент.
       </p>
       <div class="build-info">
@@ -900,7 +900,7 @@
         <div class="banner">
           <Icon name="warning" size={18} />
           <div>
-            Этот мод использует trait-API Horizon (<span class="mono">[api]</span>). GERA пока
+            Этот мод использует trait-API Horizon (<span class="mono">[api]</span>). You Launcher пока
             собирает только mixin-моды.
           </div>
         </div>
@@ -911,7 +911,7 @@
             <strong>Это нативный код.</strong>
             Мод компилируется в игру и выполняется с правами вашего пользователя. Первая сборка может
             занять 30–60 минут и до 20 ГБ. Отменить можно на любом шаге. Horizon при этом не
-            меняется — GERA делает отдельную папку.
+            меняется — You Launcher делает отдельную папку.
           </div>
         </div>
 

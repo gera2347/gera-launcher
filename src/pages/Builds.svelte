@@ -192,14 +192,14 @@
   }
 </script>
 
-<svelte:head><title>Сборки · GERA Launcher</title></svelte:head>
+<svelte:head><title>Сборки · You Launcher</title></svelte:head>
 
 <div class="page-stack">
   <div class="page-head">
     <div>
       <h2>Ваши сборки</h2>
       <p>
-        У каждой сборки своя папка: миры, моды и настройки не пересекаются. GERA не перемещает и не
+        У каждой сборки своя папка: миры, моды и настройки не пересекаются. You Launcher не перемещает и не
         удаляет существующие папки.
       </p>
     </div>
@@ -210,7 +210,7 @@
     <div class="empty">
       <Icon name="builds" size={30} />
       <strong>Сборок пока нет</strong>
-      <span>Создайте первую — GERA заведёт отдельную папку в своих данных или возьмёт существующую.</span>
+      <span>Создайте первую — You Launcher заведёт отдельную папку в своих данных или возьмёт существующую.</span>
       <Button variant="tonal" icon="add" onclick={create}>Создать сборку</Button>
     </div>
   {:else}
@@ -376,7 +376,7 @@
           <div class="auto-dir">
             <Icon name="folder" size={16} />
             <span>
-              Будет создана в данных GERA:
+              Будет создана в данных You Launcher:
               <span class="mono">profiles/{form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}/game</span>
             </span>
           </div>
@@ -431,7 +431,7 @@
 
 <Dialog open={removing !== null} title="Убрать сборку?" onclose={() => (removing = null)}>
   <p>
-    Сборка <strong>{removing?.name}</strong> исчезнет из GERA. Папка
+    Сборка <strong>{removing?.name}</strong> исчезнет из You Launcher. Папка
     <span class="mono">{removing?.gameDir}</span> и всё её содержимое останутся на диске.
   </p>
   {#snippet actions()}

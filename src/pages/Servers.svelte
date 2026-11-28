@@ -395,7 +395,7 @@
       description: "",
       profileId: defaultProfileId(),
       fallbackText: "",
-      fallbackColor: "#6750A4",
+      fallbackColor: "#4C3385",
       banner: null,
       icon: null,
       bannerPreview: null,
@@ -555,7 +555,7 @@
       delete statuses[removing.id];
       removing = null;
       await reload();
-      notify("Сервер убран из GERA. Сборки, миры и моды не тронуты.", "info");
+      notify("Сервер убран из You Launcher. Сборки, миры и моды не тронуты.", "info");
     } catch (error) {
       notify(errorText(error), "error");
     } finally {
@@ -665,7 +665,7 @@
   }
 </script>
 
-<svelte:head><title>Серверы · GERA Launcher</title></svelte:head>
+<svelte:head><title>Серверы · You Launcher</title></svelte:head>
 
 <div class="page-stack">
   <div class="page-head">
@@ -1228,7 +1228,7 @@
 <!-- Delete -->
 <Dialog open={removing !== null} title="Удалить сервер?" onclose={() => (saving ? null : (removing = null))}>
   <p>
-    Сервер <strong>{removing?.name}</strong> исчезнет из GERA вместе со своим баннером и иконкой.
+    Сервер <strong>{removing?.name}</strong> исчезнет из You Launcher вместе со своим баннером и иконкой.
     Сборка, её миры и моды останутся на диске. Список серверов Horizon не изменится.
   </p>
   {#snippet actions()}

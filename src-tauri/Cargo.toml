@@ -1,8 +1,8 @@
 [package]
 name = "gera-launcher"
-version = "0.11.2"
-description = "GERA Launcher — a Material You launcher for Horizon"
-authors = ["GERA"]
+version = "0.12.0"
+description = "You Launcher — a Material You launcher for Horizon"
+authors = ["You Launcher"]
 edition = "2021"
 rust-version = "1.77.2"
 

@@ -141,7 +141,7 @@ pub fn import_scan(
                 Some(_) => return Ok(ImportScan { folder, imported: None }),
                 None => {
                     return Err(
-                        "Нет сборки GERA. Сначала установите клиент Horizon.".into(),
+                        "Нет сборки You Launcher. Сначала установите клиент Horizon.".into(),
                     )
                 }
             }
@@ -216,12 +216,28 @@ fn running_view(state: &AppState) -> Option<RunningView> {
             let game = horizon::running_games()
                 .into_iter()
                 .find(|g| g.pid == tracked.pid);
+            // A legacy client has no `--game-dir` in its command line; the
+            // profile it was started for still knows the folder.
+            let game_dir = game
+                .as_ref()
+                .map(|g| g.game_dir.clone())
+                .filter(|dir| !dir.is_empty())
+                .or_else(|| {
+                    let store = store_lock(state);
+                    store
+                        .profiles
+                        .iter()
+                        .find(|profile| profile.id == tracked.profile_id)
+                        .map(|profile| {
+                            horizon::effective_game_dir(&state.paths, profile)
+                                .to_string_lossy()
+                                .into_owned()
+                        })
+                })
+                .unwrap_or_default();
             return Some(RunningView {
                 pid: tracked.pid,
-                game_dir: game
-                    .as_ref()
-                    .map(|g| g.game_dir.clone())
-                    .unwrap_or_default(),
+                game_dir,
                 player: game.and_then(|g| g.player),
                 started_at: Some(tracked.started_at),
                 profile_id: Some(tracked.profile_id),
@@ -527,7 +543,7 @@ pub fn duplicate_profile(
     store.profiles.push(profile.clone());
     store::save(&state.paths, &store).map_err(|e| format!("Не удалось сохранить: {e}"))?;
     println!(
-        "GERA: сборка «{}» скопирована ({} МБ)",
+        "You Launcher: сборка «{}» скопирована ({} МБ)",
         profile.name,
         bytes / 1024 / 1024
     );
@@ -608,7 +624,7 @@ fn start_game(
     let mut version = horizon::resolve(&profile, &discovery)
         .cloned()
         .ok_or_else(|| {
-            "Клиент Horizon не найден. Установите официальную сборку в настройках GERA."
+            "Клиент Horizon не найден. Установите официальную сборку в настройках You Launcher."
                 .to_string()
         })?;
     // A resource folder dropped into GERA's import folder is picked up here, so
@@ -653,17 +669,21 @@ fn start_game(
         .try_clone()
         .map_err(|e| format!("Не удалось подготовить лог запуска: {e}"))?;
 
+    // v0.2.97 and older know nothing about `--game-dir`/`--home`: they take the
+    // game folder from the working directory and logs from HORIZON_HOME. Newer
+    // clients accept the flags, so ask the binary once instead of guessing.
+    let options = horizon::launch_options(Path::new(&version.client));
     let mut command = Command::new(&version.client);
     command
         .current_dir(&game_dir)
-        .arg("--resources")
-        .arg(&version.resources)
-        .arg("--game-dir")
-        .arg(&game_dir)
-        .arg("--home")
-        .arg(&game_dir)
-        .arg("--name")
-        .arg(&profile.player_name)
+        .args(horizon::launch_args(
+            Path::new(&version.resources),
+            &game_dir,
+            &profile.player_name,
+            join.as_deref(),
+            options,
+        ))
+        .env("HORIZON_HOME", &game_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(stderr));
@@ -677,21 +697,21 @@ fn start_game(
         }
     }
 
-    // Horizon's documented direct connect: `--server HOST[:PORT]`.
-    if let Some(address) = join.as_deref() {
-        command.arg("--server").arg(address);
-    }
-
     let mut journal = crate::journal::Log::open(crate::journal::Kind::Launch);
     journal.info(
         "start",
         &format!(
-            "client: {} | resources: {} | game dir: {} | name: {} | server: {}",
+            "client: {} | resources: {} | game dir: {} | name: {} | server: {} | flags: {}",
             version.client,
             version.resources,
             game_dir.display(),
             profile.player_name,
-            join.as_deref().unwrap_or("-")
+            join.as_deref().unwrap_or("-"),
+            if options.game_dir {
+                "--game-dir --home"
+            } else {
+                "legacy (cwd + HORIZON_HOME)"
+            }
         ),
     );
     let child = match crate::sysutil::quiet(&mut command).spawn() {
@@ -1150,7 +1170,7 @@ fn import_servers(
             banner: None,
             icon: None,
             fallback_text: servers::fallback_letters(&name),
-            fallback_color: "#6750a4".into(),
+            fallback_color: "#4c3385".into(),
             profile_id: item.profile_id.clone().filter(|value| !value.trim().is_empty()),
             pinned: false,
             position: servers::next_position(&store),
@@ -1295,7 +1315,7 @@ pub fn diagnostics(state: State<'_, AppState>) -> Result<Diagnostics, String> {
         detail: if ready > 0 {
             "Ресурсы подготовлены: игру можно запускать.".into()
         } else {
-            "Нет версии с готовыми ресурсами. Подготовьте их в настройках GERA."
+            "Нет версии с готовыми ресурсами. Подготовьте их в настройках You Launcher."
                 .into()
         },
     });
@@ -1331,7 +1351,7 @@ pub fn diagnostics(state: State<'_, AppState>) -> Result<Diagnostics, String> {
         let _ = fs::remove_file(&probe);
     }
     items.push(DiagItem {
-        label: "Данные GERA".into(),
+        label: "Данные You Launcher".into(),
         status: if writable { "ok" } else { "error" }.into(),
         detail: format!(
             "{} — {}",
@@ -1351,11 +1371,11 @@ pub fn diagnostics(state: State<'_, AppState>) -> Result<Diagnostics, String> {
         .filter(|v| v.source == "legacy")
         .count();
     items.push(DiagItem {
-        label: "Клиенты GERA".into(),
+        label: "Клиенты You Launcher".into(),
         status: if gera_clients > 0 { "ok" } else { "warn" }.into(),
         detail: if gera_clients > 0 {
             format!(
-                "{gera_clients} установлено в GERA{}",
+                "{gera_clients} установлено в You Launcher{}",
                 if legacy_clients > 0 {
                     format!(", {legacy_clients} найдено на диске")
                 } else {
@@ -1557,7 +1577,7 @@ pub fn native_use(
     folder: String,
 ) -> Result<Profile, String> {
     if !folder.starts_with("native-") || folder.contains('/') || folder.contains("..") {
-        return Err("Это не папка нативной сборки GERA.".into());
+        return Err("Это не папка нативной сборки You Launcher.".into());
     }
     let dir = crate::paths::clients_dir().join(&folder);
     if !dir.join(crate::sysutil::exe("horizon-client")).is_file()

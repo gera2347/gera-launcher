@@ -516,8 +516,8 @@ fn stage_mods(id: &str, extracted: &Path, key: &str) -> Result<PathBuf, String> 
         .any(|line| line.trim().replace(' ', "") == "[api]");
     if trait_api {
         return Err(
-            "Этот нативный мод использует trait-API Horizon ([api]). GERA пока собирает только \
-             mixin-моды: API-часть требует генератора Horizon, которого в GERA нет."
+            "Этот нативный мод использует trait-API Horizon ([api]). You Launcher пока собирает только \
+             mixin-моды: API-часть требует генератора Horizon, которого в You Launcher нет."
                 .into(),
         );
     }
@@ -699,7 +699,7 @@ fn base_client(profile_id: &str) -> Result<(store::Profile, store::Settings, Bas
     let settings = store.settings.clone();
     let discovery = crate::horizon::discover(settings.custom_horizon_dir.as_deref());
     let version = crate::horizon::resolve(&profile, &discovery).ok_or_else(|| {
-        "Клиент Horizon не найден. Сначала установите и подготовьте сборку в настройках GERA."
+        "Клиент Horizon не найден. Сначала установите и подготовьте сборку в настройках You Launcher."
             .to_string()
     })?;
     if !version.ready {
@@ -1094,7 +1094,7 @@ pub fn native_builds() -> Vec<NativeBuild> {
 #[tauri::command]
 pub fn native_remove(folder: String) -> Result<Vec<NativeBuild>, String> {
     if !folder.starts_with("native-") || folder.contains('/') || folder.contains("..") {
-        return Err("Это не папка нативной сборки GERA.".into());
+        return Err("Это не папка нативной сборки You Launcher.".into());
     }
     let data = paths::Paths::new();
     if let Ok(store) = store::load_or_init(&data) {
