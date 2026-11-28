@@ -1,9 +1,9 @@
-//! Servers page backend: GERA's own server records, read-only import of
+//! Servers page backend: the launcher's own server records, read-only import of
 //! Horizon's `servers.dat`, server icons/banners and the Server List Ping.
 //!
 //! Horizon stores the multiplayer list as NBT in `<game dir>/servers.dat`
 //! (uncompressed on Linux, gzip on Windows; both are accepted here). We only
-//! ever read that file: every GERA record is stored in `state.json`, and
+//! ever read that file: every You Launcher record is stored in `state.json`, and
 //! imported pictures are copied into `<data>/servers`.
 
 use serde::Serialize;
@@ -450,7 +450,7 @@ pub fn read_servers_dat(path: &Path) -> Result<Vec<RawServer>, String> {
     Ok(servers)
 }
 
-/// All `servers.dat` files GERA can see: every profile's game folder plus the
+/// All `servers.dat` files You Launcher can see: every profile's game folder plus the
 /// default Horizon folder. Saved worlds, mods and options are untouched.
 pub fn server_dat_files(store: &Store) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = store
@@ -497,7 +497,7 @@ pub struct ServerImportScan {
     pub error: Option<String>,
 }
 
-/// Read-only scan of Horizon's multiplayer list, marked against GERA's own
+/// Read-only scan of Horizon's multiplayer list, marked against the launcher's own
 /// records. Nothing is written here.
 pub fn scan_import(store: &Store) -> ServerImportScan {
     let files = server_dat_files(store);

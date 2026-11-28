@@ -1,5 +1,5 @@
 //! Small platform helpers: archive unpacking, free space, opening files and
-//! process control. GERA used to shell out to `tar`, `unzip`, `df` and `kill`,
+//! process control. You Launcher used to shell out to `tar`, `unzip`, `df` and `kill`,
 //! which do not exist on Windows; those jobs are done in Rust here.
 
 use std::fs;

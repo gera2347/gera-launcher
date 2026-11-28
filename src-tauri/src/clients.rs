@@ -11,7 +11,7 @@ const REPO_API: &str = "https://api.github.com/repos/horizon-rust/horizon/releas
 const ASSET_LINUX: &str = "horizon-linux-x86_64.tar.gz";
 const ASSET_WINDOWS: &str = "horizon-windows-x64.zip";
 
-/// Official client archive for the platform GERA runs on.
+/// Official client archive for the platform You Launcher runs on.
 fn asset_name() -> &'static str {
     if cfg!(windows) {
         ASSET_WINDOWS
@@ -89,7 +89,7 @@ fn asset_of<'a>(release: &'a ApiRelease) -> Option<&'a ApiAsset> {
 }
 
 /// Official Horizon client builds published on GitHub. The official graphical
-/// launcher is not involved: GERA reads the same release assets directly.
+/// launcher is not involved: You Launcher reads the same release assets directly.
 pub fn list_releases() -> Result<Vec<ClientRelease>, String> {
     let releases = api(&format!("{REPO_API}?per_page=60"))?;
     let installed = installed_folders();
@@ -175,7 +175,7 @@ fn unpack_client(archive: &Path, staging: &Path) -> Result<(), String> {
 }
 
 /// Download an official build, verify it against the release's SHA256SUMS and
-/// unpack it into GERA's own clients directory.
+/// unpack it into the launcher's own clients directory.
 pub fn install(tag: &str) -> Result<String, String> {
     let release = release_by_tag(tag)?;
     let asset = asset_of(&release).ok_or_else(|| {
@@ -233,7 +233,7 @@ pub fn install(tag: &str) -> Result<String, String> {
 
 /// `horizon-prepare` prints
 /// `... or save https://piston-meta.mojang.com/v1/packages/<sha1>/<ver>.json as <path> and prepare again`.
-/// GERA follows that instruction, but only inside its own client folder.
+/// You Launcher follows that instruction, but only inside its own client folder.
 fn pinned_manifest(output: &str, root: &Path) -> Option<(String, String)> {
     for line in output.lines() {
         let Some(rest) = line.split("save ").nth(1) else {
@@ -369,7 +369,7 @@ pub fn prepare(folder: &str, minecraft_dir: &str, server_jar: Option<&str>) -> R
 
         // horizon-prepare pins the exact SHA-1 of the version JSON it was built
         // against. When Mojang republishes (or a launcher rewrites) the file, the
-        // preparer names the official URL to save; GERA does that and retries.
+        // preparer names the official URL to save; You Launcher does that and retries.
         if let Some((url, target)) = pinned_manifest(&text, &root) {
             log.warn(
                 "pin",
@@ -393,7 +393,7 @@ pub fn prepare(folder: &str, minecraft_dir: &str, server_jar: Option<&str>) -> R
             continue;
         }
 
-        // A full preparation also needs the pinned server jar. GERA takes its
+        // A full preparation also needs the pinned server jar. You Launcher takes its
         // official URL and SHA-1 from the version JSON and downloads it once.
         if server_jar.is_none() && mentions_server_jar(&text) {
             let Some((url, sha1, size, target)) = server_jar_plan(&root, mc_text) else {
@@ -648,7 +648,7 @@ fn size_of(path: &Path) -> u64 {
 
 
 /// The folder a player can simply copy a prepared resource folder into on a new
-/// computer; GERA picks it up on the next launch.
+/// computer; You Launcher picks it up on the next launch.
 pub fn drop_dir() -> PathBuf {
     let dir = paths::data_home().join("gera-launcher/import");
     let _ = fs::create_dir_all(&dir);
@@ -748,7 +748,7 @@ pub fn import_resources(folder: &str, source: &str) -> Result<ImportedResources,
     let mut log = Log::open(Kind::Import);
     log.info("source", &format!("импорт из {}", path.display()));
 
-    // A full `.minecraft` folder is accepted too: GERA runs horizon-prepare on
+    // A full `.minecraft` folder is accepted too: You Launcher runs horizon-prepare on
     // it instead of asking the player to find the prepared subfolder.
     if path.is_dir() && looks_like_minecraft(&path) {
         log.info("prepare", "источник — папка .minecraft, запускаем horizon-prepare");
@@ -789,7 +789,7 @@ pub fn import_resources(folder: &str, source: &str) -> Result<ImportedResources,
 }
 
 /// A folder that holds an official `.minecraft` install: versions/ or assets/
-/// on the top level. GERA can prepare Horizon resources straight from it.
+/// on the top level. You Launcher can prepare Horizon resources straight from it.
 fn looks_like_minecraft(dir: &Path) -> bool {
     dir.join("versions").is_dir() || dir.join("assets").is_dir()
 }

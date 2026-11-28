@@ -1,4 +1,4 @@
-//! Small HTTPS helper built on `ureq` (rustls). GERA used to shell out to
+//! Small HTTPS helper built on `ureq` (rustls). You Launcher used to shell out to
 //! `curl`, which is missing on some Windows 10 builds and mangles non-ASCII
 //! output paths under the system ANSI code page. Doing HTTP in Rust fixes both,
 //! and gives us real status codes, timeouts, retries and resume support.

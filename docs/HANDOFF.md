@@ -40,7 +40,7 @@
   версий Mojang (клиент, библиотеки, нативы, assets), системная Java или
   скачивание Temurin JRE, запуск офлайн-ником.
 
-Проект — git-репозиторий `https://github.com/gera2347/gera-launcher`; релизы
+Проект — git-репозиторий `https://github.com/gera2347/you-launcher`; релизы
 собирает GitHub Actions, лаунчер обновляется по воздуху.
 
 Пути:
@@ -299,9 +299,9 @@ cargo test --lib --target x86_64-pc-windows-gnu
 - `src-tauri/src/update.rs` — проверка последнего релиза через
   `api.github.com/repos/<owner>/gera-launcher/releases/latest`, сравнение
   версий, скачивание ассета, SHA-256, замена файла и перезапуск.
-- Константа `REPO` в `update.rs` — `gera2347/gera-launcher`.
-  `GERA_UPDATE_REPO` в окружении переопределяет её (для отладки),
-  `GERA_UPDATE_MOCK=0.9.1` показывает окно обновления без сети.
+- Константа `REPO` в `update.rs` — `gera2347/you-launcher`.
+  `YOU_UPDATE_REPO` в окружении переопределяет её (для отладки),
+  `YOU_UPDATE_MOCK=0.9.1` показывает окно обновления без сети.
 - Ассеты релиза: `gera-launcher.exe` + `.sha256` (Windows),
   `gera-launcher-linux` + `.sha256` (Linux). Без контрольной суммы обновление
   отменяется.
@@ -327,9 +327,9 @@ cargo test --lib --target x86_64-pc-windows-gnu
   и первого живого автообновления.
 
 Живой релиз и тест (17.11.2026):
-- Репозиторий: https://github.com/gera2347/gera-launcher (аккаунт был
+- Репозиторий: https://github.com/gera2347/you-launcher (аккаунт был
   `dimagera05092013-cyber`, переименован; `REPO` в `update.rs` обновлён).
-- Релиз: https://github.com/gera2347/gera-launcher/releases/tag/v0.9.0
+- Релиз: https://github.com/gera2347/you-launcher/releases/tag/v0.9.0
   (Windows exe 4,7 МБ, Linux 9,4 МБ, оба с `.sha256`).
 - GitHub Actions прошли: Checks и Release (windows-latest, ubuntu-22.04).
 - Живой тест автообновления на Linux: установлен 0.9.0, создан временный релиз
@@ -391,9 +391,15 @@ cargo test --lib --target x86_64-pc-windows-gnu
 
 - Бренд: GERA Launcher → **You Launcher**. Внутренние имена не менялись:
   `dev.gera.launcher`, пакет `gera-launcher`, папка данных `gera-launcher`,
-  репозиторий `gera2347/gera-launcher`, ассеты `gera-launcher.exe` /
-  `gera-launcher-linux`, переменные `GERA_UPDATE_REPO` / `GERA_UPDATE_MOCK`.
+  ассеты `gera-launcher.exe` / `gera-launcher-linux`, переменные
+  `YOU_UPDATE_REPO` / `YOU_UPDATE_MOCK`.
   Профили, сборки, клиенты и миры остаются на месте, автообновление работает.
+- Репозиторий переименован: `gera2347/gera-launcher` → `gera2347/you-launcher`.
+  GitHub отдаёт 301 со старого адреса, поэтому установленные 0.9–0.12
+  продолжают видеть новые релизы. Имена ассетов оставлены прежними — старый
+  апдейтер ищет именно `gera-launcher.exe` / `gera-launcher-linux`.
+- Старые release notes 0.9–0.11 удалены из репозитория; сами релизы на GitHub
+  остались.
 - Логотип: `src/assets/logo.png`, компонент `BrandMark.svelte` (окно, боковая
   панель, загрузка, «О программе»). Иконки приложения пересобраны из логотипа
   в RGBA (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.ico`),

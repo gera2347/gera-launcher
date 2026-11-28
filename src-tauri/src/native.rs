@@ -1,18 +1,18 @@
-//! GERA's own builder for native `.hnmod` mods.
+//! the launcher's own builder for native `.hnmod` mods.
 //!
 //! A native mod is not installed like a `.hmod`: it rewrites Horizon's own
-//! sources, so the game has to be compiled again. GERA repeats the steps the
+//! sources, so the game has to be compiled again. You Launcher repeats the steps the
 //! official launcher takes, without requiring it:
 //!
 //! 1. download the exact Horizon revision the mod pins (GitHub archive),
 //! 2. build `horizon-mixins` at the pinned revision,
 //! 3. `horizon-mixins apply` the mod onto a copy of those sources,
 //! 4. `cargo build -p horizon-client` that copy,
-//! 5. put the binary in GERA's clients folder and reuse the base client's
+//! 5. put the binary in the launcher's clients folder and reuse the base client's
 //!    prepared resources through a symlink.
 //!
 //! Only mods made of mixin bundles are supported: trait-API bundles (`[api]`)
-//! need Horizon's API generator, which GERA does not build yet.
+//! need Horizon's API generator, which You Launcher does not build yet.
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -205,7 +205,7 @@ pub fn status() -> NativeStatus {
     NativeStatus {
         rustc: version_of("rustc"),
         cargo: version_of("cargo"),
-        // Archives are unpacked inside GERA, so no external tool is needed.
+        // Archives are unpacked inside You Launcher, so no external tool is needed.
         unzip: true,
         disk_free_gb: gb(free),
         work_dir: work_dir().to_string_lossy().into_owned(),
@@ -704,7 +704,7 @@ fn base_client(profile_id: &str) -> Result<(store::Profile, store::Settings, Bas
     })?;
     if !version.ready {
         return Err(format!(
-            "У сборки {} нет готовых ресурсов. Подготовьте её в настройках GERA — иначе \
+            "У сборки {} нет готовых ресурсов. Подготовьте её в настройках You Launcher — иначе \
              собранному клиенту нечем запускать игру.",
             version.tag
         ));
@@ -716,7 +716,7 @@ fn base_client(profile_id: &str) -> Result<(store::Profile, store::Settings, Bas
             dir.display()
         ));
     }
-    // A build GERA made records the exact commit it compiled.
+    // A build You Launcher made records the exact commit it compiled.
     let revision = fs::read_to_string(dir.join("native-build.json"))
         .ok()
         .and_then(|text| serde_json::from_str::<NativeBuild>(&text).ok())
@@ -1084,13 +1084,13 @@ pub fn native_log() -> NativeJob {
     job_lock().clone()
 }
 
-/// Folders of native builds GERA made, newest first.
+/// Folders of native builds You Launcher made, newest first.
 #[tauri::command]
 pub fn native_builds() -> Vec<NativeBuild> {
     builds()
 }
 
-/// Forget a native build (only GERA's own folder, never the game or a world).
+/// Forget a native build (only the launcher's own folder, never the game or a world).
 #[tauri::command]
 pub fn native_remove(folder: String) -> Result<Vec<NativeBuild>, String> {
     if !folder.starts_with("native-") || folder.contains('/') || folder.contains("..") {

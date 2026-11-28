@@ -1,7 +1,7 @@
 use std::env;
 use std::path::PathBuf;
 
-/// Where GERA Launcher keeps its own data. Never inside a Minecraft world or
+/// Where You Launcher keeps its own data. Never inside a Minecraft world or
 /// Horizon's game folder.
 #[derive(Clone, Debug)]
 pub struct Paths {
@@ -42,13 +42,13 @@ pub fn data_home() -> PathBuf {
     home_dir().join(".local/share")
 }
 
-/// GERA's own installed Horizon clients.
+/// the launcher's own installed Horizon clients.
 pub fn clients_dir() -> PathBuf {
     data_home().join("gera-launcher/clients")
 }
 
 /// Read-only legacy location used by the official GUI launcher on this machine.
-/// GERA may import what it finds here, but never writes to it and never
+/// You Launcher may import what it finds here, but never writes to it and never
 /// requires it to exist.
 pub fn legacy_horizon_dir() -> PathBuf {
     data_home().join("horizon-launcher/versions")

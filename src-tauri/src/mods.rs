@@ -54,10 +54,10 @@ pub struct ModProject {
     pub categories: Vec<String>,
     #[serde(default)]
     pub downloads: u64,
-    /// GERA's Russian summary, bundled with the launcher.
+    /// the launcher's Russian summary, bundled with the launcher.
     #[serde(default)]
     pub summary_ru: String,
-    /// GERA's Russian description, when one was written.
+    /// the launcher's Russian description, when one was written.
     #[serde(default)]
     pub description_ru: String,
     pub versions: Vec<ModVersion>,
@@ -147,7 +147,7 @@ struct RuText {
     description: String,
 }
 
-/// Russian text bundled with GERA, keyed by registry project id. Kept offline:
+/// Russian text bundled with You Launcher, keyed by registry project id. Kept offline:
 /// the launcher never sends the catalog to a translation service.
 fn translations() -> &'static HashMap<String, RuText> {
     static RU: OnceLock<HashMap<String, RuText>> = OnceLock::new();
@@ -250,7 +250,7 @@ pub fn install(
     Ok(installed)
 }
 
-/// Remove a mod from the game folder, keeping a backup copy in GERA's data.
+/// Remove a mod from the game folder, keeping a backup copy in the launcher's data.
 pub fn remove(profile_id: &str, game_dir: &Path, file: &str) -> Result<(), String> {
     let name = Path::new(file)
         .file_name()
@@ -283,7 +283,7 @@ fn backup_file(file: &Path) -> Result<PathBuf, String> {
         counter += 1;
     }
     // Copy + remove instead of rename: the game folder may live on another
-    // filesystem than GERA's data, where rename fails with EXDEV.
+    // filesystem than the launcher's data, where rename fails with EXDEV.
     fs::copy(file, &destination).map_err(|e| format!("Не удалось сохранить копию мода: {e}"))?;
     fs::remove_file(file).map_err(|e| format!("Не удалось заменить старый файл мода: {e}"))?;
     Ok(destination)
@@ -365,7 +365,7 @@ mod builtin_tests {
     }
 }
 
-/// Files actually present in the profile's mod folder, enriched with GERA's
+/// Files actually present in the profile's mod folder, enriched with the launcher's
 /// install metadata. Manually copied mods are shown too.
 pub fn installed(profile_id: &str, game_dir: &Path) -> Vec<InstalledMod> {
     let state = load_state();

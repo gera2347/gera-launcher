@@ -10,11 +10,11 @@ use tauri::{AppHandle, Emitter};
 use crate::net;
 use crate::paths::Paths;
 
-/// GitHub repository that hosts GERA Launcher releases.
+/// GitHub repository that hosts You Launcher releases.
 /// The CI workflow publishes `gera-launcher.exe` (Windows) and
 /// `gera-launcher-linux` (Linux) plus matching `.sha256` files.
 /// An empty repository owner disables update checks.
-pub const REPO: &str = "gera2347/gera-launcher";
+pub const REPO: &str = "gera2347/you-launcher";
 
 /// Current release of this build, as written in Cargo.toml.
 pub fn current_version() -> &'static str {
@@ -22,7 +22,7 @@ pub fn current_version() -> &'static str {
 }
 
 fn repo() -> String {
-    std::env::var("GERA_UPDATE_REPO")
+    std::env::var("YOU_UPDATE_REPO")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| REPO.to_string())
@@ -125,7 +125,7 @@ fn is_newer(latest: &str, current: &str) -> bool {
 /// newest one, when updates are not configured, or on an unexpected platform.
 pub fn check() -> Result<Option<UpdateInfo>, String> {
     // Development hook: lets the updater UI be checked without a real release.
-    if let Ok(mock) = std::env::var("GERA_UPDATE_MOCK") {
+    if let Ok(mock) = std::env::var("YOU_UPDATE_MOCK") {
         if !mock.trim().is_empty() {
             return Ok(Some(UpdateInfo {
                 version: mock.trim().to_string(),
@@ -259,7 +259,7 @@ fn download_with_progress(
     Ok(())
 }
 
-/// Download the newest release into GERA's data folder, verify its SHA-256 and
+/// Download the newest release into the launcher's data folder, verify its SHA-256 and
 /// keep it ready for [`install`].
 pub fn download(app: &AppHandle, version: &str) -> Result<PathBuf, String> {
     if !configured() {

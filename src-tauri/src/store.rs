@@ -36,7 +36,7 @@ pub struct Settings {
     /// Path to the Minecraft server jar the player supplies for preparation.
     #[serde(default)]
     pub server_jar: Option<String>,
-    /// HTTPS address of the GERA update manifest. Empty until a release channel exists.
+    /// HTTPS address of the You Launcher update manifest. Empty until a release channel exists.
     #[serde(default)]
     pub update_manifest: String,
     /// Check registry mods for updates when the Mods page opens (Stage 4).
@@ -85,7 +85,7 @@ pub struct Profile {
     pub horizon_version: Option<String>,
     #[serde(default)]
     pub skin: Option<String>,
-    /// True for the profile GERA created from the player's existing install.
+    /// True for the profile You Launcher created from the player's existing install.
     #[serde(default)]
     pub detected: bool,
     pub created_at: u64,
@@ -95,8 +95,8 @@ pub struct Profile {
     pub last_exit_code: Option<i32>,
 }
 
-/// A multiplayer server the player keeps in GERA. Horizon's own servers.dat is
-/// never written: imported entries are ordinary GERA records from that moment.
+/// A multiplayer server the player keeps in You Launcher. Horizon's own servers.dat is
+/// never written: imported entries are ordinary You Launcher records from that moment.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerEntry {

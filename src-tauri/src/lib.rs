@@ -112,7 +112,7 @@ pub fn java_play_cli(id: &str, player: &str) -> i32 {
 }
 
 /// Windows draws the title bar and menus itself; keep them in step with the
-/// theme chosen in GERA. Follows Windows on "system".
+/// theme chosen in You Launcher. Follows Windows on "system".
 pub fn apply_window_theme(app: &tauri::AppHandle, theme: &str) {
     #[cfg(windows)]
     {

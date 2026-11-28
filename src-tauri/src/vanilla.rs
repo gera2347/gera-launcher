@@ -1,6 +1,6 @@
 //! Vanilla Minecraft: Java Edition.
 //!
-//! GERA downloads the official Mojang metadata and client files, then runs the
+//! You Launcher downloads the official Mojang metadata and client files, then runs the
 //! unmodified game. No third-party launcher or renamed jar is involved.
 //!
 //! Only offline (single-player / offline-mode servers) sign-in is implemented:
@@ -244,7 +244,7 @@ fn allowed(rules: Option<&Value>) -> bool {
             }
         }
         if let Some(features) = rule.get("features").and_then(Value::as_object) {
-            // GERA never enables demo or quick-play features.
+            // You Launcher never enables demo or quick-play features.
             if features.values().any(|value| value == true) {
                 matches = false;
             }
@@ -861,7 +861,7 @@ fn system_java() -> Option<(PathBuf, u64)> {
     Some((PathBuf::from("java"), major))
 }
 
-/// Prefer the Java already installed on the PC; fall back to the copy GERA
+/// Prefer the Java already installed on the PC; fall back to the copy You Launcher
 /// downloaded earlier. Nothing is downloaded when the system one fits.
 fn resolve_java(major: u64) -> Option<PathBuf> {
     if let Some((path, found)) = system_java() {

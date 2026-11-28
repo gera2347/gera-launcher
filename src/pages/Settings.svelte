@@ -745,7 +745,7 @@
     </div>
 
     <div class="about-head">
-      <span class="mark"><BrandMark size={52} radius={18} /></span>
+      <span class="mark"><BrandMark size={52} /></span>
       <div class="about-copy">
         <strong>You Launcher</strong>
         <span class="muted small">
@@ -804,6 +804,21 @@
           onclick={() => checkUpdates(true)}
         >
           {updater.checking ? "Проверяем…" : "Проверить"}
+        </Button>
+      </div>
+      <div class="list-row">
+        <Icon name="heart" size={18} />
+        <span class="grow">
+          <strong>Обратная связь</strong>
+          <span>Баги, идеи и вопросы — бот @gera_feedback_bot в Telegram</span>
+        </span>
+        <Button
+          size="sm"
+          variant="text"
+          icon="open"
+          onclick={() => api.openUrl("https://t.me/gera_feedback_bot")}
+        >
+          Telegram
         </Button>
       </div>
     </div>
@@ -896,7 +911,7 @@
           size="sm"
           variant="text"
           icon="open"
-          onclick={() => api.openUrl("https://github.com/gera2347/gera-launcher/blob/main/docs/TERMS.md")}
+          onclick={() => api.openUrl("https://github.com/gera2347/you-launcher/blob/main/docs/TERMS.md")}
         >
           Открыть
         </Button>
@@ -911,7 +926,7 @@
           size="sm"
           variant="text"
           icon="open"
-          onclick={() => api.openUrl("https://github.com/gera2347/gera-launcher/blob/main/docs/PRIVACY.md")}
+          onclick={() => api.openUrl("https://github.com/gera2347/you-launcher/blob/main/docs/PRIVACY.md")}
         >
           Открыть
         </Button>
@@ -926,7 +941,7 @@
           size="sm"
           variant="text"
           icon="open"
-          onclick={() => api.openUrl("https://github.com/gera2347/gera-launcher/blob/main/LICENSE")}
+          onclick={() => api.openUrl("https://github.com/gera2347/you-launcher/blob/main/LICENSE")}
         >
           Открыть
         </Button>

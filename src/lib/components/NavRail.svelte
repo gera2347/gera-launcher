@@ -19,7 +19,7 @@
 
 <nav class="rail" aria-label="Разделы">
   <div class="brand" aria-hidden="true">
-    <span class="mark"><BrandMark size={48} radius={17} /></span>
+    <span class="mark"><BrandMark size={48} /></span>
   </div>
 
   <div class="items">

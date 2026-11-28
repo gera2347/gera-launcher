@@ -112,7 +112,7 @@
 
   {#if ui.loading}
     <div class="boot">
-      <div class="boot-mark"><BrandMark size={68} radius={24} /></div>
+      <div class="boot-mark"><BrandMark size={68} /></div>
       <p>You Launcher</p>
       <span>Проверяем Horizon…</span>
     </div>

@@ -1,4 +1,4 @@
-//! GERA's own logs. One file per stage, all in `~/.local/share/gera-launcher/logs`
+//! the launcher's own logs. One file per stage, all in `~/.local/share/gera-launcher/logs`
 //! (`%LOCALAPPDATA%\gera-launcher\logs` on Windows):
 //!
 //! - `launcher.log` — start-up, versions, update checks;

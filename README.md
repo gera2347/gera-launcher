@@ -8,7 +8,7 @@ You Launcher не зависит от официального Horizon Launcher.
 
 ![You Launcher](docs/screenshot.png)
 
-**Скачать:** [последний релиз](https://github.com/gera2347/gera-launcher/releases/latest)
+**Скачать:** [последний релиз](https://github.com/gera2347/you-launcher/releases/latest)
 
 **Руководство пользователя:** [docs/GUIDE.md](docs/GUIDE.md) — установка, сборки,
 моды, нативная сборка, разбор ошибок.
@@ -75,7 +75,7 @@ npm run tauri build -- --no-bundle
 ## Скачать и обновления
 
 Готовые сборки публикуются в
-[GitHub Releases](https://github.com/gera2347/gera-launcher/releases/latest):
+[GitHub Releases](https://github.com/gera2347/you-launcher/releases/latest):
 `gera-launcher.exe` для Windows 10/11 x64 и `gera-launcher-linux` для Linux x64.
 
 Лаунчер сам проверяет новые релизы при запуске: если версия новее, появляется
@@ -90,6 +90,12 @@ scripts/release.sh 0.9.1
 
 Скрипт поднимает номер, коммитит, ставит тег и отправляет его на GitHub.
 GitHub Actions собирает Windows и Linux сборки и публикует релиз.
+
+## Обратная связь
+
+Баги, идеи и вопросы — бот [@gera_feedback_bot](https://t.me/gera_feedback_bot)
+в Telegram. Сообщение можно отправить с фото или файлом, ответ придёт туда же.
+Аккаунт разработчика не показывается.
 
 ## Данные
 

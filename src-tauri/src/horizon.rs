@@ -49,7 +49,7 @@ pub struct Discovery {
     pub versions: Vec<HorizonVersion>,
 }
 
-/// Discover clients installed by GERA, plus read-only imports of versions that
+/// Discover clients installed by You Launcher, plus read-only imports of versions that
 /// already exist on disk. The official GUI launcher is never required.
 pub fn discover(custom_dir: Option<&str>) -> Discovery {
     let mut versions = Vec::new();
@@ -121,7 +121,7 @@ fn inspect(dir: &Path, source: &str) -> Option<HorizonVersion> {
 
 /// Resources live in <version>/.local/horizon-client/<minecraft>/. Horizon
 /// itself refuses to start without `horizon-resources.json`, so both manifests
-/// are required before GERA calls a folder ready.
+/// are required before You Launcher calls a folder ready.
 pub fn prepared_resources(version_dir: &Path) -> (Option<PathBuf>, String, bool) {
     let root = version_dir.join(".local/horizon-client");
     let mut fallback: Option<(PathBuf, String, bool)> = None;
@@ -181,7 +181,7 @@ pub fn process_alive(pid: u32) -> bool {
     crate::sysutil::process_alive(pid)
 }
 
-/// Horizon processes started by GERA or by another launcher/script.
+/// Horizon processes started by You Launcher or by another launcher/script.
 #[cfg(windows)]
 pub fn running_games() -> Vec<RunningGame> {
     let mut command = Command::new("powershell");
@@ -270,7 +270,7 @@ fn split_windows_args(line: &str) -> Vec<String> {
     args
 }
 
-/// Horizon processes started by GERA or by another launcher/script.
+/// Horizon processes started by You Launcher or by another launcher/script.
 #[cfg(not(windows))]
 pub fn running_games() -> Vec<RunningGame> {
     let mut games = Vec::new();

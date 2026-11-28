@@ -627,7 +627,7 @@ fn start_game(
             "Клиент Horizon не найден. Установите официальную сборку в настройках You Launcher."
                 .to_string()
         })?;
-    // A resource folder dropped into GERA's import folder is picked up here, so
+    // A resource folder dropped into the launcher's import folder is picked up here, so
     // on a new PC the player only copies the folder and presses Play.
     if !version.ready {
         if let Ok(Some(imported)) = crate::clients::import_from_drop(&version.dir) {
@@ -1569,7 +1569,7 @@ pub fn mods_remove(
 
 
 
-/// Point a profile at a native build GERA compiled.
+/// Point a profile at a native build You Launcher compiled.
 #[tauri::command]
 pub fn native_use(
     state: State<'_, AppState>,
