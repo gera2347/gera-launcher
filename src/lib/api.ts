@@ -5,6 +5,7 @@ import type {
   ClientRelease,
   Diagnostics,
   GameStatus,
+  GeoIpStatus,
   HorizonReport,
   ImportScan,
   ImportedResources,
@@ -22,6 +23,7 @@ import type {
   ServerImportItem,
   ServerImportScan,
   ServerStatus,
+  ServerLocation,
   Settings,
   UpdateInfo,
   JavaVersionInfo,
@@ -60,6 +62,10 @@ export const api = {
     invoke<ServerEntry>("server_set_profile", { id, profileId }),
   serverStatus: (host: string, port: number) =>
     invoke<ServerStatus>("server_status", { host, port }),
+  geoipStatus: () => invoke<GeoIpStatus>("geoip_status"),
+  geoipInstall: () => invoke<GeoIpStatus>("geoip_install"),
+  geoipLocate: (host: string, port: number, force = false) =>
+    invoke<ServerLocation | null>("geoip_locate", { host, port, force }),
   readGameLog: (profileId: string | null, lines = 80) =>
     invoke<string | null>("read_game_log", { profileId, lines }),
   diagnostics: () => invoke<Diagnostics>("diagnostics"),

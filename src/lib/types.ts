@@ -9,6 +9,7 @@ export interface Settings {
   updateManifest: string;
   checkModUpdates: boolean;
   closeOnLaunch: boolean;
+  serversView: "material" | "globe";
 }
 
 export interface Profile {
@@ -258,6 +259,24 @@ export interface ServerStatus {
   latencyMs: number | null;
   favicon: string | null;
   error: string | null;
+}
+
+export interface GeoIpStatus {
+  installed: boolean;
+  updatedAt: number | null;
+  databaseType: string | null;
+}
+
+export interface ServerLocation {
+  ip: string;
+  city: string | null;
+  country: string | null;
+  countryCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  approximate: boolean;
+  resolvedHost: string;
+  resolvedPort: number;
 }
 
 export interface ImportedServer {

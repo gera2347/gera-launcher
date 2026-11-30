@@ -329,6 +329,10 @@ pub fn save_settings(
     if !matches!(next.theme.as_str(), "system" | "light" | "dark") {
         return Err("Неизвестная тема.".into());
     }
+    next.servers_view = next.servers_view.to_ascii_lowercase();
+    if !matches!(next.servers_view.as_str(), "material" | "globe") {
+        return Err("Неизвестный режим отображения серверов.".into());
+    }
     next.accent = next.accent.trim().to_string();
     if !store::is_hex_color(&next.accent) {
         return Err("Акцентный цвет должен быть в формате #rrggbb.".into());
@@ -357,6 +361,29 @@ pub fn save_settings(
     drop(store);
     crate::apply_window_theme(&app, &next.theme);
     Ok(next)
+}
+
+#[tauri::command]
+pub fn geoip_status() -> crate::geoip::GeoIpStatus {
+    crate::geoip::status()
+}
+
+#[tauri::command]
+pub async fn geoip_install(
+    app: tauri::AppHandle,
+) -> Result<crate::geoip::GeoIpStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::geoip::install(&app))
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn geoip_locate(
+    host: String,
+    port: u16,
+    force: Option<bool>,
+) -> Result<Option<crate::geoip::ServerLocation>, String> {
+    crate::geoip::locate(host, port, force.unwrap_or(false)).await
 }
 
 fn unique_profile_id(store: &Store, name: &str) -> String {

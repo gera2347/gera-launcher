@@ -46,10 +46,17 @@ pub struct Settings {
     /// game keeps running; the launch log stays next to the game folder.
     #[serde(default)]
     pub close_on_launch: bool,
+    /// Server list presentation: `material` or `globe`.
+    #[serde(default = "default_servers_view")]
+    pub servers_view: String,
 }
 
 fn default_true() -> bool {
     true
+}
+
+fn default_servers_view() -> String {
+    "material".into()
 }
 
 impl Default for Settings {
@@ -66,6 +73,7 @@ impl Default for Settings {
             update_manifest: String::new(),
             check_mod_updates: true,
             close_on_launch: false,
+            servers_view: default_servers_view(),
         }
     }
 }
@@ -228,6 +236,11 @@ fn normalise(store: &mut Store) {
         "light" | "dark" => theme,
         _ => "system".into(),
     };
+    let servers_view = store.settings.servers_view.to_ascii_lowercase();
+    store.settings.servers_view = match servers_view.as_str() {
+        "globe" => "globe".into(),
+        _ => "material".into(),
+    };
     if !is_hex_color(&store.settings.accent) {
         store.settings.accent = Settings::default().accent;
     }
@@ -323,6 +336,27 @@ pub fn save(paths: &Paths, store: &Store) -> io::Result<()> {
     fs::write(&tmp, bytes)?;
     fs::rename(&tmp, &file)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_default_to_material_server_view() {
+        let mut value = serde_json::to_value(Settings::default()).unwrap();
+        value.as_object_mut().unwrap().remove("serversView");
+        let settings: Settings = serde_json::from_value(value).unwrap();
+        assert_eq!(settings.servers_view, "material");
+    }
+
+    #[test]
+    fn invalid_saved_server_view_normalizes_to_material() {
+        let mut store = Store::default();
+        store.settings.servers_view = "unknown".into();
+        normalise(&mut store);
+        assert_eq!(store.settings.servers_view, "material");
+    }
 }
 
 /// Validate a profile coming from the UI. Returns a message for the player.

@@ -1,20 +1,24 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { ui, notify, reload } from "../lib/store.svelte";
+  import { listen } from "@tauri-apps/api/event";
+  import { ui, notify, reload, saveSettings } from "../lib/store.svelte";
   import { go } from "../lib/router.svelte";
   import { api, errorText } from "../lib/api";
   import type {
     ImportedServer,
+    GeoIpStatus,
     Profile,
     ServerEntry,
     ServerImages,
     ServerImportScan,
     ServerStatus,
+    ServerLocation,
   } from "../lib/types";
   import Button from "../lib/components/Button.svelte";
   import IconButton from "../lib/components/IconButton.svelte";
   import Icon from "../lib/components/Icon.svelte";
   import Dialog from "../lib/components/Dialog.svelte";
+  import type GlobeViewComponent from "../lib/components/GlobeView.svelte";
 
   type SortMode = "manual" | "online" | "name" | "state";
 
@@ -38,6 +42,7 @@
 
   const servers = $derived(ui.boot?.servers ?? []);
   const profiles = $derived(ui.boot?.profiles ?? []);
+  const serversView = $derived(ui.boot?.settings.serversView ?? "material");
 
   let images = $state<Record<string, ServerImages>>({});
   let statuses = $state<Record<string, ServerStatus | "loading">>({});
@@ -47,6 +52,17 @@
   let refreshing = $state(false);
   let kick = $state<{ server: string; text: string } | null>(null);
   let kickTimer: ReturnType<typeof setTimeout> | null = null;
+  let viewMenuOpen = $state(false);
+  let geoStatus = $state<GeoIpStatus | null>(null);
+  let GlobeViewDynamic = $state<typeof GlobeViewComponent | null>(null);
+  let geoLocations = $state<Record<string, ServerLocation | null | "loading">>({});
+  let geoInstallOpen = $state(false);
+  let geoInstallBusy = $state(false);
+  let geoInstallError = $state("");
+  let geoTermsAccepted = $state(false);
+  let geoProgress = $state<{ downloaded: number; total: number; phase: string } | null>(null);
+  let geoUnlisten: (() => void) | null = null;
+  const geoRequested = new Set<string>();
 
   let form = $state<DraftState | null>(null);
   let formError = $state("");
@@ -222,14 +238,24 @@
   }
 
   onMount(() => {
+    let mounted = true;
     void Promise.all(servers.map((server) => loadImage(server.id)));
     void refreshStatuses(true);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshStatuses(false);
     }, 45_000);
+    void refreshGeoStatus();
+    void listen<{ downloaded: number; total: number; phase: string }>("geoip-progress", (event) => {
+      geoProgress = event.payload;
+    }).then((unlisten) => {
+      if (mounted) geoUnlisten = unlisten;
+      else unlisten();
+    });
     return () => {
+      mounted = false;
       window.clearInterval(timer);
       if (kickTimer) clearTimeout(kickTimer);
+      geoUnlisten?.();
     };
   });
 
@@ -244,6 +270,106 @@
       void refreshStatuses(false);
     }
   });
+
+  $effect(() => {
+    const mode = serversView;
+    const list = servers;
+    if (mode === "globe" && geoStatus?.installed) {
+      for (const server of list) requestGeoLocation(server);
+    }
+  });
+
+  function requestGeoLocation(server: ServerEntry, force = false) {
+    if (!force && geoRequested.has(server.id)) return;
+    geoRequested.add(server.id);
+    geoLocations[server.id] = "loading";
+    void api.geoipLocate(server.host, server.port, force).then(
+      (location) => (geoLocations[server.id] = location),
+      () => (geoLocations[server.id] = null),
+    );
+  }
+
+  function retryGeoLocation(server: ServerEntry) {
+    requestGeoLocation(server, true);
+  }
+
+  async function refreshGeoStatus() {
+    try {
+      geoStatus = await api.geoipStatus();
+      if (serversView === "globe" && !geoStatus.installed) geoInstallOpen = true;
+      else if (serversView === "globe") await loadGlobeView();
+    } catch {
+      geoStatus = { installed: false, updatedAt: null, databaseType: null };
+    }
+  }
+
+  async function chooseServersView(mode: "material" | "globe") {
+    viewMenuOpen = false;
+    if (mode === "material") {
+      await saveSettings({ serversView: mode });
+      return;
+    }
+    try {
+      geoStatus = await api.geoipStatus();
+    } catch {
+      geoStatus = { installed: false, updatedAt: null, databaseType: null };
+    }
+    if (!geoStatus.installed) {
+      geoInstallError = "";
+      geoTermsAccepted = false;
+      geoInstallOpen = true;
+      return;
+    }
+    await loadGlobeView();
+    await saveSettings({ serversView: mode });
+  }
+
+  async function loadGlobeView() {
+    if (GlobeViewDynamic) return;
+    const module = await import("../lib/components/GlobeView.svelte");
+    GlobeViewDynamic = module.default;
+  }
+
+  async function installGeoIp() {
+    if (geoInstallBusy) return;
+    geoInstallBusy = true;
+    geoInstallError = "";
+    geoProgress = { downloaded: 0, total: 0, phase: "download" };
+    try {
+      geoStatus = await api.geoipInstall();
+      geoInstallOpen = false;
+      geoProgress = null;
+      await loadGlobeView();
+      await saveSettings({ serversView: "globe" });
+      notify("DB-IP City Lite установлена. Определяем расположение серверов…", "success");
+    } catch (error) {
+      geoInstallError = errorText(error);
+    } finally {
+      geoInstallBusy = false;
+      if (geoInstallError) geoProgress = null;
+    }
+  }
+
+  async function skipGeoIp() {
+    geoInstallOpen = false;
+    geoTermsAccepted = false;
+    geoProgress = null;
+    if (serversView === "globe") await saveSettings({ serversView: "material" });
+  }
+
+  function formatGeoBytes(bytes: number): string {
+    if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)} КБ`;
+    return `${bytes} Б`;
+  }
+
+  function geoProgressText(): string {
+    if (!geoProgress) return "";
+    if (geoProgress.phase === "verify") return "Проверяем и распаковываем базу…";
+    if (geoProgress.phase === "done") return "Готово";
+    if (!geoProgress.total) return `Загружено ${formatGeoBytes(geoProgress.downloaded)}`;
+    return `${formatGeoBytes(geoProgress.downloaded)} из ${formatGeoBytes(geoProgress.total)}`;
+  }
 
   // --------------------------------------------------------------- launch
 
@@ -710,10 +836,61 @@
         Импортировать из Minecraft
       </Button>
       <Button icon="add" onclick={openAdd}>Добавить сервер</Button>
+      <div class="view-settings">
+        <IconButton
+          icon="settings"
+          label="Настройки отображения серверов"
+          variant="text"
+          onclick={() => (viewMenuOpen = !viewMenuOpen)}
+        />
+        {#if viewMenuOpen}
+          <button class="view-menu-scrim" aria-label="Закрыть настройки отображения" onclick={() => (viewMenuOpen = false)}></button>
+          <div class="view-menu" role="group" aria-label="Режим отображения серверов">
+            <span class="eyebrow">Отображение серверов</span>
+            <button type="button" class:active={serversView === "material"} onclick={() => chooseServersView("material")}>
+              <Icon name="servers" size={18} />
+              <span><strong>Material You</strong><small>Привычный список</small></span>
+              {#if serversView === "material"}<Icon name="check" size={16} />{/if}
+            </button>
+            <button type="button" class:active={serversView === "globe"} onclick={() => chooseServersView("globe")}>
+              <Icon name="globe" size={18} />
+              <span><strong>Globe View</strong><small>Интерактивный глобус</small></span>
+              {#if serversView === "globe"}<Icon name="check" size={16} />{/if}
+            </button>
+          </div>
+        {/if}
+      </div>
     </div>
   </div>
 
-  {#if ordered.length === 0}
+  {#if serversView === "globe"}
+    {#if !geoStatus?.installed}
+      <div class="geo-unavailable">
+        <Icon name="info" size={18} />
+        <span>Локальная база DB-IP City Lite не установлена, поэтому города и страны пока не определяются.</span>
+        <Button size="sm" variant="tonal" onclick={() => (geoInstallOpen = true)}>Установить</Button>
+      </div>
+    {:else if geoStatus.updatedAt}
+      <div class="geo-updated">
+        <span>DB-IP City Lite · база обновлена {new Date(geoStatus.updatedAt).toLocaleDateString("ru-RU")}</span>
+        <button class="link-button" type="button" onclick={() => { geoInstallError = ""; geoTermsAccepted = false; geoInstallOpen = true; }}>Обновить базу</button>
+      </div>
+    {/if}
+    {#if GlobeViewDynamic}
+      <GlobeViewDynamic
+        {servers}
+        {statuses}
+        locations={geoLocations}
+        accent={ui.boot?.settings.accent ?? "#4C3385"}
+        theme={ui.boot?.settings.theme ?? "system"}
+        onconnect={connect}
+        onrefresh={() => void refreshStatuses(true)}
+        onlocate={retryGeoLocation}
+      />
+    {:else}
+      <div class="globe-loading"><Icon name="globe" size={22} /> Загружаем карту…</div>
+    {/if}
+  {:else if ordered.length === 0}
     <div class="empty servers-empty">
       <Icon name="servers" size={32} />
       <strong>Пока нет серверов</strong>
@@ -1281,7 +1458,72 @@
   {/snippet}
 </Dialog>
 
+<Dialog
+  open={geoInstallOpen}
+  title={geoStatus?.installed ? "Обновить базу геолокации" : "Дополнение для глобуса"}
+  onclose={() => (geoInstallBusy ? null : skipGeoIp())}
+>
+  {#if !geoStatus?.installed}
+    <p>
+      Для работы глобуса необходим дополнительный компонент геолокации. Он позволяет автоматически
+      определять примерное расположение Minecraft-серверов по всему миру.
+    </p>
+    <p>Установить компонент сейчас?</p>
+  {:else}
+    <p>Загрузи свежую копию DB-IP City Lite. Текущая база останется рабочей, пока новая не будет проверена.</p>
+  {/if}
+  <div class="geo-terms">
+    <Icon name="info" size={17} />
+    <span>
+      База скачивается напрямую с DB-IP без аккаунта и ключей. Данные распространяются по CC BY 4.0;
+      лаунчер показывает требуемую атрибуцию рядом с картой.
+      <button class="link-button" type="button" onclick={() => api.openUrl("https://db-ip.com/db/download/ip-to-city-lite")}>Источник и лицензия</button>
+    </span>
+  </div>
+  <label class="geo-consent">
+    <input type="checkbox" bind:checked={geoTermsAccepted} disabled={geoInstallBusy} />
+    <span>Я понимаю, что база DB-IP City Lite распространяется по CC BY 4.0.</span>
+  </label>
+  {#if geoInstallError}
+    <div class="banner error" role="alert"><Icon name="warning" size={18} /><span>{geoInstallError}</span></div>
+  {/if}
+  {#if geoInstallBusy && geoProgress}
+    <div class="geo-progress" aria-live="polite">
+      <div class="geo-progress-head"><span>{geoProgress.phase === "download" ? "Загружаем с DB-IP…" : geoProgressText()}</span><span>{geoProgressText()}</span></div>
+      <div class="geo-progress-track"><span style={`width:${geoProgress.total ? Math.min(100, geoProgress.downloaded / geoProgress.total * 100) : 4}%`}></span></div>
+    </div>
+  {/if}
+  {#snippet actions()}
+    <Button variant="text" onclick={skipGeoIp} disabled={geoInstallBusy}>Не сейчас</Button>
+    <Button icon="download" onclick={installGeoIp} disabled={geoInstallBusy || !geoTermsAccepted}>
+      {geoInstallBusy ? "Устанавливаем…" : geoStatus?.installed ? "Обновить" : "Установить"}
+    </Button>
+  {/snippet}
+</Dialog>
+
 <style>
+  .view-settings { position:relative; }
+  .view-menu-scrim { position:fixed; inset:0; z-index:30; border:0; background:transparent; cursor:default; }
+  .view-menu { position:absolute; z-index:31; top:calc(100% + 7px); right:0; width:245px; padding:10px; border:1px solid var(--outline-variant); border-radius:var(--shape-lg); background:var(--surface-container-high); box-shadow:var(--elevation-2); }
+  .view-menu>.eyebrow { display:block; padding:5px 9px 8px; }
+  .view-menu>button { width:100%; display:flex; align-items:center; gap:10px; padding:9px; border:0; border-radius:var(--shape-md); background:transparent; color:var(--on-surface); text-align:left; cursor:pointer; }
+  .view-menu>button:hover,.view-menu>button.active { background:var(--surface-container-highest); }
+  .view-menu>button span { display:flex; flex:1; flex-direction:column; gap:2px; }
+  .view-menu>button strong { font-size:12px; }
+  .view-menu>button small { color:var(--on-surface-variant); font-size:10px; }
+  .geo-unavailable { display:flex; align-items:center; gap:10px; margin-bottom:12px; padding:10px 13px; border-radius:var(--shape-md); background:var(--secondary-container); color:var(--on-secondary-container); font-size:12px; }
+  .geo-unavailable span { flex:1; }
+  .geo-updated { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:-5px 0 10px; color:var(--on-surface-variant); font-size:11px; }
+  .globe-loading { display:flex; align-items:center; justify-content:center; gap:10px; min-height:180px; border-radius:var(--shape-lg); background:var(--surface-container); color:var(--on-surface-variant); }
+  .geo-terms { display:flex; align-items:flex-start; gap:9px; margin:12px 0; padding:11px; border-radius:var(--shape-md); background:var(--secondary-container); color:var(--on-secondary-container); font-size:11px; line-height:1.45; }
+  .geo-terms :global(.icon) { flex:0 0 auto; margin-top:1px; }
+  .geo-terms .link-button { display:inline; padding:0 3px; color:var(--primary); }
+  .geo-consent { display:flex; align-items:flex-start; gap:8px; margin-top:12px; color:var(--on-surface); font-size:11px; line-height:1.4; }
+  .geo-consent input { accent-color:var(--primary); margin:1px 0 0; }
+  .geo-progress { margin-top:15px; }
+  .geo-progress-head { display:flex; justify-content:space-between; gap:10px; margin-bottom:6px; color:var(--on-surface-variant); font-size:10px; }
+  .geo-progress-track { height:6px; overflow:hidden; border-radius:var(--shape-full); background:var(--surface-container-highest); }
+  .geo-progress-track span { display:block; height:100%; min-width:4%; border-radius:inherit; background:var(--primary); transition:width 160ms linear; }
   .kick-text {
     margin: 10px 0 0;
     padding: 12px 14px;

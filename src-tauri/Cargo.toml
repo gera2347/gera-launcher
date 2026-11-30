@@ -22,6 +22,8 @@ md-5 = "0.10"
 flate2 = "1"
 tar = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+hickory-resolver = "0.24.4"
+maxminddb = "0.33"
 ureq = "3"
 sha1 = "0.10"
 

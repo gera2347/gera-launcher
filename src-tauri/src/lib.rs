@@ -1,5 +1,6 @@
 mod clients;
 mod commands;
+mod geoip;
 mod horizon;
 mod journal;
 mod mods;
@@ -199,6 +200,9 @@ pub fn run() {
             commands::mods_set_enabled,
             commands::mods_set_builtin,
             commands::game_last_disconnect,
+            commands::geoip_status,
+            commands::geoip_install,
+            commands::geoip_locate,
             native::native_status,
             native::native_check,
             native::native_build,
