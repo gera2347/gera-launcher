@@ -484,6 +484,49 @@ pub fn tail_log(game_dir: &Path, lines: usize) -> Option<String> {
     Some(collected.join("\n"))
 }
 
+/// The last disconnect message the game printed, colour codes stripped.
+/// Kick texts span several lines, so the line with `disconnected:` is kept
+/// together with everything up to the next timestamped log entry.
+pub fn last_disconnect(game_dir: &Path) -> Option<String> {
+    let path = game_dir.join("logs/latest.log");
+    let text = fs::read_to_string(&path)
+        .or_else(|_| fs::read_to_string(paths::horizon_data_dir().join("horizon/logs/latest.log")))
+        .ok()?;
+    let mut lines = text.lines().peekable();
+    let mut found: Option<Vec<&str>> = None;
+    while let Some(line) = lines.next() {
+        let Some((_, message)) = line.split_once("Horizon: disconnected: ") else {
+            continue;
+        };
+        let mut block = vec![message];
+        while let Some(next) = lines.peek() {
+            if next.starts_with('[') {
+                break;
+            }
+            block.push(next);
+            lines.next();
+        }
+        found = Some(block);
+    }
+    let block = found?.join("\n");
+    let clean = strip_section_codes(&block);
+    let trimmed = clean.trim().to_string();
+    (!trimmed.is_empty()).then_some(trimmed)
+}
+
+fn strip_section_codes(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '§' {
+            chars.next();
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,6 +539,29 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn reads_multiline_disconnect_message() {
+        let dir = temp_version("kick");
+        let logs = dir.join("logs");
+        fs::create_dir_all(&logs).unwrap();
+        fs::write(
+            logs.join("latest.log"),
+            "[18:00:00] [Render thread/INFO]: Horizon 0.1.0\n\
+             [18:00:01] [Render thread/INFO]: Horizon: disconnected: Первый отказ\n\
+             [18:00:02] [Render thread/INFO]: Horizon: disconnected: §cОбнаружен новый IP\n\
+             \n\
+             §7Запрос отправлен в Telegram.\n\
+             [18:00:03] [Render thread/INFO]: Horizon: first frame after 1 ms\n",
+        )
+        .unwrap();
+        let text = last_disconnect(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+        assert!(text.starts_with("Обнаружен новый IP"));
+        assert!(text.contains("Запрос отправлен в Telegram."));
+        assert!(!text.contains('§'));
+        assert!(!text.contains("first frame"));
     }
 
     #[test]

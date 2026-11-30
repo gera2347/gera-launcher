@@ -1049,7 +1049,7 @@ dependencies = [
 
 [[package]]
 name = "gera-launcher"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "flate2",
  "md-5",

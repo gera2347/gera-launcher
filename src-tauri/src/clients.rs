@@ -7,9 +7,19 @@ use crate::journal::{Kind, Log};
 use crate::net;
 use crate::paths;
 
-const REPO_API: &str = "https://api.github.com/repos/horizon-rust/horizon/releases";
+const OFFICIAL_REPO_API: &str = "https://api.github.com/repos/horizon-rust/horizon/releases";
+/// The original repository went offline on 2026-11-28. This is a community
+/// copy of the same MIT-licensed source with the same release asset names.
+const COMMUNITY_REPO_API: &str = "https://api.github.com/repos/Akshar-Tamhankar/horizon/releases";
 const ASSET_LINUX: &str = "horizon-linux-x86_64.tar.gz";
 const ASSET_WINDOWS: &str = "horizon-windows-x64.zip";
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ClientSource {
+    Official,
+    Community,
+}
 
 /// Official client archive for the platform You Launcher runs on.
 fn asset_name() -> &'static str {
@@ -35,6 +45,7 @@ pub struct ClientRelease {
     pub size: u64,
     pub installed: bool,
     pub asset: String,
+    pub source: ClientSource,
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,7 +102,18 @@ fn asset_of<'a>(release: &'a ApiRelease) -> Option<&'a ApiAsset> {
 /// Official Horizon client builds published on GitHub. The official graphical
 /// launcher is not involved: You Launcher reads the same release assets directly.
 pub fn list_releases() -> Result<Vec<ClientRelease>, String> {
-    let releases = api(&format!("{REPO_API}?per_page=60"))?;
+    let (releases, source) = match api(&format!("{OFFICIAL_REPO_API}?per_page=60")) {
+        Ok(releases) => (releases, ClientSource::Official),
+        Err(official_error) => match api(&format!("{COMMUNITY_REPO_API}?per_page=60")) {
+            Ok(releases) => (releases, ClientSource::Community),
+            Err(community_error) => {
+                return Err(format!(
+                    "Официальный репозиторий Horizon недоступен: {official_error}. \
+                     Общественное зеркало тоже недоступно: {community_error}."
+                ))
+            }
+        },
+    };
     let installed = installed_folders();
     let mut result = Vec::new();
 
@@ -120,6 +142,7 @@ pub fn list_releases() -> Result<Vec<ClientRelease>, String> {
             nightly,
             size,
             asset: url,
+            source,
         });
         if result.len() >= 8 {
             break;
@@ -128,12 +151,28 @@ pub fn list_releases() -> Result<Vec<ClientRelease>, String> {
     Ok(result)
 }
 
-fn release_by_tag(tag: &str) -> Result<ApiRelease, String> {
-    let text = net::fetch_text(
-        &format!("{REPO_API}/tags/{}", urlencode(tag)),
-        40,
-    )?;
-    serde_json::from_str(&text).map_err(|e| format!("Не удалось разобрать релиз {tag}: {e}"))
+fn release_by_tag(tag: &str) -> Result<(ApiRelease, ClientSource), String> {
+    let path = format!("/tags/{}", urlencode(tag));
+    match net::fetch_text(&format!("{OFFICIAL_REPO_API}{path}"), 40) {
+        Ok(text) => {
+            let release = serde_json::from_str(&text)
+                .map_err(|e| format!("Не удалось разобрать релиз {tag}: {e}"))?;
+            Ok((release, ClientSource::Official))
+        }
+        Err(official_error) => {
+            let text = net::fetch_text(&format!("{COMMUNITY_REPO_API}{path}"), 40).map_err(
+                |community_error| {
+                    format!(
+                        "Официальный репозиторий Horizon недоступен: {official_error}. \
+                         Общественное зеркало тоже недоступно: {community_error}."
+                    )
+                },
+            )?;
+            let release = serde_json::from_str(&text)
+                .map_err(|e| format!("Не удалось разобрать релиз {tag}: {e}"))?;
+            Ok((release, ClientSource::Community))
+        }
+    }
 }
 
 fn urlencode(value: &str) -> String {
@@ -177,7 +216,7 @@ fn unpack_client(archive: &Path, staging: &Path) -> Result<(), String> {
 /// Download an official build, verify it against the release's SHA256SUMS and
 /// unpack it into the launcher's own clients directory.
 pub fn install(tag: &str) -> Result<String, String> {
-    let release = release_by_tag(tag)?;
+    let (release, _source) = release_by_tag(tag)?;
     let asset = asset_of(&release).ok_or_else(|| {
         format!("В этом релизе нет сборки {}.", asset_name())
     })?;

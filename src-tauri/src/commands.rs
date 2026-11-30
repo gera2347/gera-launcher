@@ -1567,7 +1567,42 @@ pub fn mods_remove(
     Ok(crate::mods::installed(&id, &game_dir))
 }
 
+#[tauri::command]
+pub fn mods_set_enabled(
+    state: State<'_, AppState>,
+    profile_id: Option<String>,
+    file: String,
+    enabled: bool,
+) -> Result<Vec<crate::mods::InstalledMod>, String> {
+    let (id, game_dir) = game_dir_for(&state, profile_id.as_deref())?;
+    crate::mods::set_enabled(&id, &game_dir, &file, enabled)?;
+    Ok(crate::mods::installed(&id, &game_dir))
+}
 
+#[tauri::command]
+pub fn mods_set_builtin(
+    state: State<'_, AppState>,
+    profile_id: Option<String>,
+    id: String,
+    enabled: bool,
+) -> Result<Vec<crate::mods::BuiltinMod>, String> {
+    let (_, game_dir) = game_dir_for(&state, profile_id.as_deref())?;
+    crate::mods::set_builtin(&game_dir, &id, enabled)?;
+    Ok(crate::mods::builtin(&game_dir))
+}
+
+
+
+/// Last disconnect message Horizon printed for this profile, so the launcher
+/// can show the real kick text instead of a generic failure.
+#[tauri::command]
+pub fn game_last_disconnect(
+    state: State<'_, AppState>,
+    profile_id: Option<String>,
+) -> Result<Option<String>, String> {
+    let (_, game_dir) = game_dir_for(&state, profile_id.as_deref())?;
+    Ok(crate::horizon::last_disconnect(&game_dir))
+}
 
 /// Point a profile at a native build You Launcher compiled.
 #[tauri::command]

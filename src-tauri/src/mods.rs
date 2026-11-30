@@ -9,6 +9,8 @@ use crate::paths;
 use crate::store::now_ms;
 
 const INDEX_URL: &str = "https://horizon-rust.github.io/horizon-mods/index.json";
+/// Horizon only reads `horizon-mods`; disabled mods are parked next to it.
+const DISABLED_DIR: &str = "horizon-mods-disabled";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -78,6 +80,13 @@ pub struct InstalledMod {
     pub version: Option<String>,
     pub sha256: Option<String>,
     pub installed_at: u64,
+    /// Disabled mods are kept in `horizon-mods-disabled` instead of `horizon-mods`.
+    #[serde(default = "default_enabled")]
+    pub enabled: bool,
+}
+
+fn default_enabled() -> bool {
+    true
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -231,6 +240,12 @@ pub fn install(
     if destination.exists() {
         backup_file(&destination)?;
     }
+    // A previous copy may be sitting in the disabled folder: drop it so the
+    // fresh install is the only one the game can pick up.
+    let disabled = game_dir.join(DISABLED_DIR).join(&selected.file.name);
+    if disabled.is_file() {
+        backup_file(&disabled)?;
+    }
     fs::copy(&cache, &destination).map_err(|e| e.to_string())?;
     let _ = fs::remove_file(&cache);
 
@@ -241,6 +256,7 @@ pub fn install(
         version: Some(selected.version.clone()),
         sha256: Some(digest),
         installed_at: now_ms(),
+        enabled: true,
     };
     let mut state = load_state();
     let list = state.profiles.entry(profile_id.to_string()).or_default();
@@ -257,13 +273,61 @@ pub fn remove(profile_id: &str, game_dir: &Path, file: &str) -> Result<(), Strin
         .map(|v| v.to_string_lossy().into_owned())
         .filter(|v| v.ends_with(".hmod"))
         .ok_or_else(|| "Некорректное имя файла мода.".to_string())?;
-    let target = game_dir.join("horizon-mods").join(&name);
-    if target.is_file() {
-        backup_file(&target)?;
+    for dir in [game_dir.join("horizon-mods"), game_dir.join(DISABLED_DIR)] {
+        let target = dir.join(&name);
+        if target.is_file() {
+            backup_file(&target)?;
+        }
     }
     let mut state = load_state();
     if let Some(list) = state.profiles.get_mut(profile_id) {
         list.retain(|m| m.file != name);
+    }
+    save_state(&state)?;
+    Ok(())
+}
+
+/// Turn a mod on or off without deleting it: Horizon only loads `.hmod` files
+/// from `horizon-mods`, so disabling means moving the file to the sibling
+/// `horizon-mods-disabled` folder.
+pub fn set_enabled(
+    profile_id: &str,
+    game_dir: &Path,
+    file: &str,
+    enabled: bool,
+) -> Result<(), String> {
+    let name = Path::new(file)
+        .file_name()
+        .map(|v| v.to_string_lossy().into_owned())
+        .filter(|v| v.ends_with(".hmod"))
+        .ok_or_else(|| "Некорректное имя файла мода.".to_string())?;
+    let active_dir = game_dir.join("horizon-mods");
+    let disabled_dir = game_dir.join(DISABLED_DIR);
+    let (from, to) = if enabled {
+        (disabled_dir.join(&name), active_dir.join(&name))
+    } else {
+        (active_dir.join(&name), disabled_dir.join(&name))
+    };
+    if !from.is_file() {
+        return Err("Файл мода не найден.".into());
+    }
+    if to.exists() {
+        backup_file(&to)?;
+    }
+    if let Some(parent) = to.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    // rename is atomic on one filesystem; the game folder may live elsewhere,
+    // so fall back to copy + remove on EXDEV.
+    if fs::rename(&from, &to).is_err() {
+        fs::copy(&from, &to).map_err(|e| format!("Не удалось перенести мод: {e}"))?;
+        fs::remove_file(&from).map_err(|e| format!("Не удалось убрать старый файл мода: {e}"))?;
+    }
+
+    let mut state = load_state();
+    let list = state.profiles.entry(profile_id.to_string()).or_default();
+    if let Some(record) = list.iter_mut().find(|m| m.file == name) {
+        record.enabled = enabled;
     }
     save_state(&state)?;
     Ok(())
@@ -342,6 +406,42 @@ pub fn builtin(game_dir: &Path) -> Vec<BuiltinMod> {
     result
 }
 
+/// Flip a built-in mod's switch in `horizon-mods.txt`, keeping key bindings
+/// and every other line untouched.
+pub fn set_builtin(game_dir: &Path, id: &str, enabled: bool) -> Result<(), String> {
+    if id.is_empty()
+        || !id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+    {
+        return Err("Некорректный идентификатор мода.".into());
+    }
+    let file = game_dir.join("horizon-mods.txt");
+    let text = fs::read_to_string(&file).unwrap_or_default();
+    let key = format!("mod.{id}");
+    let value = if enabled { "true" } else { "false" };
+    let mut found = false;
+    let mut lines: Vec<String> = text
+        .lines()
+        .map(|line| {
+            if let Some((name, _)) = line.trim().split_once(':') {
+                if name == key {
+                    found = true;
+                    return format!("{key}:{value}");
+                }
+            }
+            line.to_string()
+        })
+        .collect();
+    if !found {
+        lines.push(format!("{key}:{value}"));
+    }
+    let mut output = lines.join("\n");
+    output.push('\n');
+    fs::write(&file, output).map_err(|e| format!("Не удалось записать horizon-mods.txt: {e}"))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod builtin_tests {
     use super::*;
@@ -363,6 +463,29 @@ mod builtin_tests {
         assert_eq!(list[1].title, "Zoom");
         assert!(list[1].enabled);
     }
+
+    #[test]
+    fn toggles_builtin_mod_and_keeps_bindings() {
+        let dir = std::env::temp_dir().join(format!("gera-builtin-toggle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("horizon-mods.txt"),
+            "mod.zoom:true\nkey.zoom.zoom:key.mouse.5\n",
+        )
+        .unwrap();
+
+        set_builtin(&dir, "zoom", false).unwrap();
+        set_builtin(&dir, "minimap", true).unwrap();
+        let text = fs::read_to_string(dir.join("horizon-mods.txt")).unwrap();
+        assert!(text.contains("mod.zoom:false"));
+        assert!(text.contains("mod.minimap:true"));
+        assert!(text.contains("key.zoom.zoom:key.mouse.5"));
+        let list = builtin(&dir);
+        assert!(list.iter().find(|m| m.id == "zoom").unwrap().enabled == false);
+        assert!(list.iter().find(|m| m.id == "minimap").unwrap().enabled);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
 
 /// Files actually present in the profile's mod folder, enriched with the launcher's
@@ -375,8 +498,13 @@ pub fn installed(profile_id: &str, game_dir: &Path) -> Vec<InstalledMod> {
         .cloned()
         .unwrap_or_default();
     let mut result = Vec::new();
-    let mods_dir = game_dir.join("horizon-mods");
-    if let Ok(entries) = fs::read_dir(&mods_dir) {
+    for (dir, enabled) in [
+        (game_dir.join("horizon-mods"), true),
+        (game_dir.join(DISABLED_DIR), false),
+    ] {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
         for entry in entries.flatten() {
             let path = entry.path();
             if !path.is_file() {
@@ -389,21 +517,56 @@ pub fn installed(profile_id: &str, game_dir: &Path) -> Vec<InstalledMod> {
             if !name.ends_with(".hmod") {
                 continue;
             }
-            if let Some(found) = known.iter().find(|m| m.file == name) {
-                result.push(found.clone());
-            } else {
-                result.push(InstalledMod {
+            let mut record = match known.iter().find(|m| m.file == name) {
+                Some(found) => found.clone(),
+                None => InstalledMod {
                     file: name,
                     project_id: None,
                     name: None,
                     version: None,
                     sha256: None,
                     installed_at: 0,
-                });
-            }
+                    enabled,
+                },
+            };
+            // The folder is the source of truth, not the cached metadata.
+            record.enabled = enabled;
+            result.push(record);
         }
     }
     result.sort_by(|a, b| a.file.cmp(&b.file));
     result
 }
 
+
+#[cfg(test)]
+mod toggle_tests {
+    use super::*;
+
+    #[test]
+    fn moves_mod_between_folders() {
+        let dir = std::env::temp_dir().join(format!("gera-toggle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("horizon-mods")).unwrap();
+        fs::write(dir.join("horizon-mods/demo.hmod"), b"mod").unwrap();
+
+        let id = format!("test-{}", std::process::id());
+        set_enabled(&id, &dir, "demo.hmod", false).unwrap();
+        assert!(!dir.join("horizon-mods/demo.hmod").exists());
+        assert!(dir.join("horizon-mods-disabled/demo.hmod").is_file());
+        let list = installed(&id, &dir);
+        assert_eq!(list.len(), 1);
+        assert!(!list[0].enabled);
+
+        set_enabled(&id, &dir, "demo.hmod", true).unwrap();
+        assert!(dir.join("horizon-mods/demo.hmod").is_file());
+        assert!(installed(&id, &dir)[0].enabled);
+
+        remove(&id, &dir, "demo.hmod").unwrap();
+        assert!(installed(&id, &dir).is_empty());
+        let mut state = load_state();
+        state.profiles.remove(&id);
+        save_state(&state).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

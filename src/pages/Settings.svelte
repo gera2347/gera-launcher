@@ -45,6 +45,7 @@
   let releasesBusy = $state(false);
   let releasesError = $state("");
   let installing = $state("");
+  let communityInstall = $state<ClientRelease | null>(null);
   let preparing = $state("");
   let importDir = $state("");
   let importTarget = $state("");
@@ -159,11 +160,20 @@
 
   async function installRelease(release: ClientRelease) {
     if (installing) return;
+    if (release.source === "community") {
+      communityInstall = release;
+      return;
+    }
+    await installChosenRelease(release);
+  }
+
+  async function installChosenRelease(release: ClientRelease) {
     installing = release.folder;
     try {
       const folder = await api.horizonInstall(release.tag);
       notify(`Клиент ${folder} установлен и проверен.`, "success");
       installOpen = false;
+      communityInstall = null;
       releases = [];
       await refreshHorizon();
     } catch (caught) {
@@ -952,9 +962,20 @@
 
 <Dialog open={installOpen} title="Установить клиент Horizon" wide onclose={() => (installOpen = false)}>
   <p class="muted small">
-    Официальные сборки из GitHub Releases. Файл проверяется по SHA-256 и распаковывается в папку
-    клиентов You Launcher.
+    Сборки из GitHub Releases. Файл проверяется по SHA-256 и распаковывается в папку клиентов You
+    Launcher.
   </p>
+
+  {#if releases.some((release) => release.source === "community")}
+    <div class="banner info" role="status">
+      <Icon name="info" size={18} />
+      <span>
+        Официальный репозиторий Horizon сейчас недоступен. Показаны сборки из общественного зеркала
+        <span class="mono">Akshar-Tamhankar/horizon</span>: это неофициальный проект, но исходники —
+        та же копия Horizon под лицензией MIT.
+      </span>
+    </div>
+  {/if}
 
   {#if releasesBusy}
     <p class="muted small">Запрашиваем GitHub…</p>
@@ -972,6 +993,7 @@
             <strong>
               {release.nightly ? "Nightly" : release.tag}
               {#if release.nightly}<span class="chip primary">ночная</span>{/if}
+              {#if release.source === "community"}<span class="chip">сообщество</span>{/if}
             </strong>
             <span class="muted small">{shortDate(release.published)} · {shortSize(release.size)}</span>
           </div>
@@ -997,6 +1019,34 @@
     После установки нажмите «Подготовить» у версии — horizon-prepare соберёт ресурсы из вашей копии
     Minecraft.
   </p>
+</Dialog>
+
+<Dialog
+  open={communityInstall !== null}
+  title="Установить общественную сборку?"
+  onclose={() => (installing ? null : (communityInstall = null))}
+>
+  <p>
+    Это сборка из неофициального зеркала
+    <span class="mono">Akshar-Tamhankar/horizon</span>. Официальный репозиторий Horizon сейчас
+    недоступен. Зеркало использует исходники Horizon под лицензией MIT, но его ведёт не команда
+    Horizon.
+  </p>
+  <p class="muted small">
+    You Launcher всё равно проверит архив по SHA-256 из того же релиза. Устанавливать?
+  </p>
+  {#snippet actions()}
+    <Button variant="text" onclick={() => (communityInstall = null)} disabled={!!installing}>
+      Отмена
+    </Button>
+    <Button
+      icon="add"
+      disabled={!!installing}
+      onclick={() => communityInstall && installChosenRelease(communityInstall)}
+    >
+      {installing ? "Устанавливаем…" : "Установить"}
+    </Button>
+  {/snippet}
 </Dialog>
 
 <style>

@@ -45,6 +45,8 @@
   let selectedId = $state<string | null>(null);
   let launchingId = $state<string | null>(null);
   let refreshing = $state(false);
+  let kick = $state<{ server: string; text: string } | null>(null);
+  let kickTimer: ReturnType<typeof setTimeout> | null = null;
 
   let form = $state<DraftState | null>(null);
   let formError = $state("");
@@ -225,7 +227,10 @@
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshStatuses(false);
     }, 45_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (kickTimer) clearTimeout(kickTimer);
+    };
   });
 
   // New records (import, save in another tab) get pictures and a first ping.
@@ -258,6 +263,7 @@
     }
     launchingId = server.id;
     try {
+      const before = await api.gameLastDisconnect(profile.id).catch(() => null);
       const result = await api.launchServer(server.id);
       if (ui.boot) {
         ui.boot.horizon.running = {
@@ -269,12 +275,34 @@
         };
       }
       notify(`Horizon запускается: ${profile.name} → ${server.name}`, "success");
+      watchDisconnect(profile.id, server.name, before);
       await reload();
     } catch (error) {
       notify(errorText(error), "error");
     } finally {
       launchingId = null;
     }
+  }
+
+  /// The game only writes the real kick text into its own log; poll it for a
+  /// minute so the reason ("новый IP", "белый список", таймаут) is visible.
+  function watchDisconnect(profileId: string, serverName: string, before: string | null) {
+    if (kickTimer) clearTimeout(kickTimer);
+    let tries = 0;
+    const tick = async () => {
+      tries += 1;
+      try {
+        const now = await api.gameLastDisconnect(profileId);
+        if (now && now !== before) {
+          kick = { server: serverName, text: now };
+          return;
+        }
+      } catch {
+        /* the log may not exist yet; keep waiting */
+      }
+      if (tries < 20) kickTimer = setTimeout(tick, 3000);
+    };
+    kickTimer = setTimeout(tick, 4000);
   }
 
   async function setProfile(server: ServerEntry, profileId: string) {
@@ -1239,7 +1267,35 @@
   {/snippet}
 </Dialog>
 
+<!-- Server refused the join: show what the game actually said -->
+<Dialog
+  open={kick !== null}
+  title={kick ? `${kick.server}: сервер не пустил` : "Сервер не пустил"}
+  wide
+  onclose={() => (kick = null)}
+>
+  <p class="muted small">Текст, который прислал сервер:</p>
+  <pre class="kick-text">{kick?.text ?? ""}</pre>
+  {#snippet actions()}
+    <Button variant="text" onclick={() => (kick = null)}>Закрыть</Button>
+  {/snippet}
+</Dialog>
+
 <style>
+  .kick-text {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    border-radius: var(--shape-md);
+    background: var(--surface-container-highest);
+    color: var(--on-surface);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 320px;
+    overflow: auto;
+  }
   .head-actions {
     justify-content: flex-end;
   }

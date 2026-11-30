@@ -16,6 +16,7 @@
   import IconButton from "../lib/components/IconButton.svelte";
   import Button from "../lib/components/Button.svelte";
   import Dialog from "../lib/components/Dialog.svelte";
+  import Switch from "../lib/components/Switch.svelte";
 
   const profiles = $derived(ui.boot?.profiles ?? []);
   const activeId = $derived(ui.boot?.activeProfile?.id ?? null);
@@ -59,6 +60,8 @@
   let detail = $state<ModProject | null>(null);
   let removing = $state<InstalledMod | null>(null);
   let removeBusy = $state(false);
+  let togglingFile = $state("");
+  let togglingBuiltin = $state("");
   let failedIcons = $state<Record<string, boolean>>({});
   let native = $state<NativeStatus | null>(null);
   let check = $state<NativeCheck | null>(null);
@@ -73,6 +76,18 @@
   const contentMods = $derived(projects.filter((p) => p.kind === "mod"));
   const nativeMods = $derived(projects.filter((p) => p.kind === "native-mod"));
   const current = $derived(kind === "mod" ? contentMods : nativeMods);
+
+  // A .hmod file may also carry a switch in horizon-mods.txt; showing it twice
+  // with two different toggles would only confuse. The file list wins.
+  const shownBuiltin = $derived(
+    builtin.filter(
+      (mod) =>
+        !installed.some((item) => {
+          const stem = item.file.replace(/\.hmod$/, "");
+          return stem === mod.id || stem.startsWith(`${mod.id}-`);
+        }),
+    ),
+  );
 
   const categories = $derived.by(() => {
     const counts = new Map<string, number>();
@@ -316,6 +331,33 @@
     }
   }
 
+  async function setEnabled(mod: InstalledMod, enabled: boolean) {
+    if (togglingFile) return;
+    togglingFile = mod.file;
+    try {
+      installed = await api.modsSetEnabled(selectedId, mod.file, enabled);
+      const title = mod.name ?? mod.file;
+      notify(enabled ? `«${title}» включён.` : `«${title}» отключён.`, "success");
+    } catch (caught) {
+      notify(errorText(caught), "error");
+    } finally {
+      togglingFile = "";
+    }
+  }
+
+  async function setBuiltinEnabled(mod: BuiltinMod, enabled: boolean) {
+    if (togglingBuiltin) return;
+    togglingBuiltin = mod.id;
+    try {
+      builtin = await api.modsSetBuiltin(selectedId, mod.id, enabled);
+      notify(enabled ? `«${mod.title}» включён.` : `«${mod.title}» отключён.`, "success");
+    } catch (caught) {
+      notify(errorText(caught), "error");
+    } finally {
+      togglingBuiltin = "";
+    }
+  }
+
   async function confirmRemove() {
     if (!removing) return;
     removeBusy = true;
@@ -470,20 +512,26 @@
     </section>
   {/if}
 
-  {#if builtin.length}
+  {#if shownBuiltin.length}
     <section class="card">
       <div class="section-head">
         <h2>Встроенные моды</h2>
-        <span class="count">{builtin.filter((mod) => mod.enabled).length}/{builtin.length}</span>
+        <span class="count">{shownBuiltin.filter((mod) => mod.enabled).length}/{shownBuiltin.length}</span>
       </div>
       <div class="rows">
-        {#each builtin as mod (mod.id)}
-          <div class="row-item">
+        {#each shownBuiltin as mod (mod.id)}
+          <div class="row-item" class:off={!mod.enabled}>
             <span class="row-icon secondary"><Icon name="mods" size={18} /></span>
             <div class="row-text">
               <strong>{mod.title}</strong>
               <span>встроен в клиент Horizon · {mod.enabled ? "включён" : "выключен"}</span>
             </div>
+            <Switch
+              checked={mod.enabled}
+              label={mod.enabled ? "Вкл" : "Выкл"}
+              disabled={!!togglingBuiltin}
+              onchange={(value) => setBuiltinEnabled(mod, value)}
+            />
           </div>
         {/each}
       </div>
@@ -494,18 +542,26 @@
     <section class="card">
       <div class="section-head">
         <h2>Установлено</h2>
-        <span class="count">{installed.length}</span>
+        <span class="count">{installed.filter((mod) => mod.enabled).length}/{installed.length}</span>
       </div>
       <div class="rows">
         {#each installed as mod (mod.file)}
-          <div class="row-item">
+          <div class="row-item" class:off={!mod.enabled}>
             <span class="row-icon secondary"><Icon name="mods" size={18} /></span>
             <div class="row-text">
               <strong>{mod.name ?? mod.file}</strong>
               <span>
-                {mod.version ? `версия ${mod.version}` : "установлен вручную"} · {mod.file}
+                {mod.version ? `версия ${mod.version}` : "установлен вручную"} · {mod.file} · {mod.enabled
+                  ? "включён"
+                  : "отключён"}
               </span>
             </div>
+            <Switch
+              checked={mod.enabled}
+              label={mod.enabled ? "Вкл" : "Выкл"}
+              disabled={!!togglingFile}
+              onchange={(value) => setEnabled(mod, value)}
+            />
             <IconButton
               icon="delete"
               label="Удалить мод"
@@ -1070,6 +1126,9 @@
     gap: 2px;
     min-width: 0;
     flex: 1;
+  }
+  .row-item.off .row-text {
+    opacity: 0.6;
   }
   .row-text strong {
     font-size: 13.5px;

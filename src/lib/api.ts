@@ -81,6 +81,12 @@ export const api = {
     invoke<InstalledMod>("mods_install", { profileId, projectId, version }),
   modsRemove: (profileId: string | null, file: string) =>
     invoke<InstalledMod[]>("mods_remove", { profileId, file }),
+  modsSetEnabled: (profileId: string | null, file: string, enabled: boolean) =>
+    invoke<InstalledMod[]>("mods_set_enabled", { profileId, file, enabled }),
+  modsSetBuiltin: (profileId: string | null, id: string, enabled: boolean) =>
+    invoke<BuiltinMod[]>("mods_set_builtin", { profileId, id, enabled }),
+  gameLastDisconnect: (profileId: string | null) =>
+    invoke<string | null>("game_last_disconnect", { profileId }),
   nativeStatus: () => invoke<NativeStatus>("native_status"),
   nativeCheck: (profileId: string, projectId: string, version: string | null = null) =>
     invoke<NativeCheck>("native_check", { profileId, projectId, version }),

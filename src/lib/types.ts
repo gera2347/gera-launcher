@@ -45,6 +45,7 @@ export interface ClientRelease {
   size: number;
   installed: boolean;
   asset: string;
+  source: "official" | "community";
 }
 
 export interface ImportedResources {
@@ -98,6 +99,7 @@ export interface InstalledMod {
   version: string | null;
   sha256: string | null;
   installedAt: number;
+  enabled: boolean;
 }
 
 export interface BuiltinMod {

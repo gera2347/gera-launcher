@@ -1,6 +1,6 @@
 [package]
 name = "gera-launcher"
-version = "0.12.1"
+version = "0.12.2"
 description = "You Launcher — a Material You launcher for Horizon"
 authors = ["You Launcher"]
 edition = "2021"
